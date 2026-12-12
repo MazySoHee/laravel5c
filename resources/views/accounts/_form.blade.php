@@ -5,6 +5,7 @@
         'e-wallet' => ['E-Wallet', 'Dompet digital', 'smartphone'],
     ];
     $currentType = strtolower((string) old('type', $account?->type));
+    $currentColor = old('color', $account?->color ?? 'ocean');
 @endphp
 
 <div class="field">
@@ -43,7 +44,7 @@
         <span class="prefix" aria-hidden="true">Rp</span>
         <input class="input @error('balance') is-invalid @enderror" type="number" step="0.01"
                name="balance" id="balance" placeholder="0"
-               value="{{ old('balance', $account?->balance) }}"
+               value="{{ old('balance', $account ? (float) $account->balance : '') }}"
                aria-describedby="balance-hint @error('balance') balance-error @enderror"
                @error('balance') aria-invalid="true" @enderror>
     </div>
@@ -52,5 +53,16 @@
         <div class="error-text" id="balance-error">{{ $message }}</div>
     @enderror
 </div>
+
+<fieldset class="field emoji-field">
+    <legend class="label">Warna Kartu</legend>
+    <div class="swatches">
+        @foreach (\App\Models\Account::COLORS as $key => [$label, $from, $to])
+            <input type="radio" name="color" id="color_{{ $key }}" value="{{ $key }}" @checked($currentColor === $key)>
+            <label for="color_{{ $key }}" style="--c1: {{ $from }}; --c2: {{ $to }};">{{ $label }}</label>
+        @endforeach
+    </div>
+    @error('color') <div class="error-text">{{ $message }}</div> @enderror
+</fieldset>
 
 <button type="submit" class="btn btn-block">{{ $submitLabel }}</button>

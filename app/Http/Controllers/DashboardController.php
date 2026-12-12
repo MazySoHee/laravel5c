@@ -43,7 +43,11 @@ class DashboardController extends Controller
             ->countBy();
 
         // Kirim semua data ke tampilan dashboard
+        // Kartu yang tampil bertumpuk di Beranda
+        $accounts = Account::orderBy('id')->limit(4)->get();
+
         return view('dashboard', compact(
+            'accounts',
             'budgetStates',
             'totalBalance',
             'totalAccounts',

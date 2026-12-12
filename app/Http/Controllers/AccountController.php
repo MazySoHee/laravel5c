@@ -4,72 +4,75 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
-    // Menampilkan semua data akun
     public function index()
     {
-        $accounts = Account::all();
+        $accounts = Account::orderBy('id')->get();
+
         return view('accounts.index', compact('accounts'));
     }
 
-    // Menampilkan form tambah akun
     public function create()
     {
         return view('accounts.create');
     }
 
-    // Menyimpan data dari form ke database
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required|max:255',
-            'type' => 'required|in:cash,bank,e-wallet',
-            'balance' => 'required|numeric'
-        ], [
-            'name.required' => 'Nama akun wajib diisi!',
-            'type.in' => 'Pilihan tipe tidak valid!',
-            'balance.numeric' => 'Saldo harus berupa angka!'
-        ]);
+        $account = Account::create($this->validated($request));
 
-        Account::create([
-            'name' => $request->name,
-            'balance' => $request->balance,
-            'type' => $request->type
-        ]);
-
-        return redirect()->route('accounts.index')->with('success', 'Akun berhasil ditambahkan.');
+        return redirect()->route('accounts.show', $account)->with('success', 'Akun berhasil ditambahkan.');
     }
 
-    // Menampilkan form edit data (INI YANG HILANG)
+    // Detail kartu: saldo + ringkasan bulan ini + transaksi terbaru akun
+    public function show(Account $account)
+    {
+        return view('accounts.show', [
+            'account' => $account,
+            'summary' => $account->monthSummary(),
+            'recent'  => $account->transactions()->with(['account', 'category'])
+                ->orderByDesc('transaction_date')->orderByDesc('id')->limit(10)->get(),
+        ]);
+    }
+
     public function edit(Account $account)
     {
         return view('accounts.edit', compact('account'));
     }
 
-    // Menyimpan perubahan data ke database
     public function update(Request $request, Account $account)
     {
-        $request->validate([
-            'name' => 'required|max:255',
-            'type' => 'required|in:cash,bank,e-wallet',
-            'balance' => 'required|numeric'
-        ]);
+        $account->update($this->validated($request));
 
-        $account->update([
-            'name' => $request->name,
-            'balance' => $request->balance,
-            'type' => $request->type
-        ]);
-
-        return redirect()->route('accounts.index')->with('success', 'Akun berhasil diperbarui.');
+        return redirect()->route('accounts.show', $account)->with('success', 'Akun berhasil diperbarui.');
     }
 
-    // Menghapus data dari database
     public function destroy(Account $account)
     {
         $account->delete();
+
         return redirect()->route('accounts.index')->with('success', 'Akun berhasil dihapus.');
+    }
+
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'name'    => 'required|max:255',
+            'type'    => 'required|in:cash,bank,e-wallet',
+            'balance' => 'required|numeric',
+            'color'   => ['nullable', Rule::in(array_keys(Account::COLORS))],
+        ], [
+            'name.required'   => 'Nama akun wajib diisi!',
+            'type.in'         => 'Pilihan tipe tidak valid!',
+            'balance.numeric' => 'Saldo harus berupa angka!',
+            'color.in'        => 'Pilihan warna tidak valid!',
+        ]);
+
+        $data['color'] ??= Account::DEFAULT_COLORS[$data['type']];
+
+        return $data;
     }
 }

@@ -35,7 +35,7 @@ class ExampleTest extends TestCase
         $salary = $user->categories()->where('name', 'Gaji')->value('id');
 
         $this->post(route('accounts.store'), ['name' => 'Dompet', 'type' => 'cash', 'balance' => 100000])
-            ->assertRedirect(route('accounts.index'));
+            ->assertRedirect(route('accounts.show', 1));
         $account = Account::firstOrFail();
         $this->assertSame($user->id, $account->user_id);
 

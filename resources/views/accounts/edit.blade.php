@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Ubah Akun')
-@section('back', route('accounts.index'))
+@section('back', route('accounts.show', $account))
 
 @section('content')
 <form action="{{ route('accounts.update', $account) }}" method="POST" class="panel form-card">

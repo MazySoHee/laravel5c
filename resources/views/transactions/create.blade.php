@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Tambah Transaksi')
-@section('back', route('dashboard'))
+@section('sheet', true)
 
 @section('content')
-<form action="{{ route('transactions.store') }}" method="POST" class="panel form-card">
+<form action="{{ route('transactions.store') }}" method="POST" class="sheet sheet-form">
     @csrf
-    @include('transactions._form', ['transaction' => null, 'submitLabel' => 'Simpan Transaksi'])
+    @include('transactions._form', ['transaction' => null, 'submitLabel' => 'Simpan Transaksi', 'closeUrl' => route('dashboard')])
 </form>
 @endsection

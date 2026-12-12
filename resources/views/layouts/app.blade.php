@@ -14,10 +14,11 @@
         } catch (e) {}
     </script>
 </head>
-<body>
+<body @hasSection('sheet') class="is-sheet" @endif>
 <div class="phone">
     {{-- Beranda punya header sendiri; halaman lain pakai bar atas, tombol kembali hanya di sub-halaman --}}
-    @unless (request()->routeIs('dashboard'))
+    {{-- Form (mode panel) tampil tanpa bar atas & navigasi --}}
+    @unless (request()->routeIs('dashboard') || View::hasSection('sheet'))
         <header class="app-bar">
             @hasSection('back')
                 <a href="@yield('back')" class="icon-btn" aria-label="Kembali"><x-icon name="arrow-left" /></a>
@@ -53,6 +54,7 @@
             ['profile', 'profile', 'user', 'Saya'],
         ];
     @endphp
+    @unless (View::hasSection('sheet'))
     <nav class="tabbar" aria-label="Menu utama">
         @foreach ($tabs as $tab)
             @if ($tab === null)
@@ -69,6 +71,7 @@
             @endif
         @endforeach
     </nav>
+    @endunless
 </div>
 </body>
 </html>

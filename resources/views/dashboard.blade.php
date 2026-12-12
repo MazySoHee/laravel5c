@@ -8,58 +8,35 @@
     $rp = fn ($n) => ($n < 0 ? '-' : '') . 'Rp ' . number_format(abs($n), 0, ',', '.');
 @endphp
 
-<section class="hero" id="hero" aria-label="Saldo">
-    <div class="hero-top">
-        <div>
-            <div class="hero-hello">Halo,</div>
-            <div class="hero-name">{{ auth()->user()->name }}</div>
-        </div>
-        <span class="brand-mark" aria-hidden="true"><x-icon name="wallet" size="20" /></span>
+<header class="home-head">
+    <div>
+        <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
+        <h1 class="home-title">Dompetku</h1>
     </div>
-
-    <div class="hero-label">
-        Total Saldo
-        <button type="button" class="icon-btn is-light" id="money-toggle"
-                aria-label="Sembunyikan saldo" aria-pressed="false">
-            <x-icon name="eye" size="18" class="icon-show" />
+    <div class="head-actions">
+        <button type="button" class="round-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
+            <x-icon name="eye" size="20" />
         </button>
+        <a href="{{ route('profile') }}" class="round-btn" aria-label="Profil"><x-icon name="user" size="20" /></a>
     </div>
-    <div class="hero-balance money">{{ $rp($totalBalance) }}</div>
-    <div class="hero-sub">dari {{ $totalAccounts }} akun · {{ $totalTransactions }} transaksi</div>
+</header>
+
+<section class="panel summary" aria-label="Ringkasan saldo">
+    <div class="summary-label">Total Saldo</div>
+    <div class="summary-value money">{{ $rp($totalBalance) }}</div>
+    <ul class="summary-rows">
+        <li><span>Masuk {{ now()->translatedFormat('F') }}</span><span class="amount is-income money">{{ $rp($monthlyIncome) }}</span></li>
+        <li><span>Keluar {{ now()->translatedFormat('F') }}</span><span class="amount is-expense money">{{ $rp($monthlyExpense) }}</span></li>
+        <li><span>Selisih</span><span class="amount money">{{ $rp($netMonth) }}</span></li>
+    </ul>
 </section>
 
-<nav class="panel quick" aria-label="Aksi cepat">
-    <a href="{{ route('transactions.create', ['type' => 'income']) }}">
-        <span class="quick-icon is-green"><x-icon name="arrow-up-circle" size="24" /></span>Pemasukan
-    </a>
-    <a href="{{ route('transactions.create', ['type' => 'expense']) }}">
-        <span class="quick-icon is-red"><x-icon name="arrow-down-circle" size="24" /></span>Pengeluaran
-    </a>
-    <a href="{{ route('transfers.index') }}">
-        <span class="quick-icon is-orange"><x-icon name="repeat" size="24" /></span>Transfer
-    </a>
-    <a href="{{ route('reports.index') }}">
-        <span class="quick-icon is-blue"><x-icon name="bar-chart" size="24" /></span>Laporan
-    </a>
+<nav class="pills" aria-label="Aksi cepat">
+    <a href="{{ route('transactions.create', ['type' => 'income']) }}" class="pill"><x-icon name="arrow-up-circle" size="18" class="is-income" /> Pemasukan</a>
+    <a href="{{ route('transactions.create', ['type' => 'expense']) }}" class="pill"><x-icon name="arrow-down-circle" size="18" class="is-expense" /> Pengeluaran</a>
+    <a href="{{ route('transfers.create') }}" class="pill"><x-icon name="repeat" size="18" /> Transfer</a>
+    <a href="{{ route('reports.index') }}" class="pill"><x-icon name="bar-chart" size="18" /> Laporan</a>
 </nav>
-
-<div class="section-head">
-    <h2 class="section-title">{{ now()->translatedFormat('F Y') }}</h2>
-</div>
-<div class="mini-grid">
-    <div class="panel mini">
-        <div class="mini-label"><x-icon name="arrow-up-circle" size="16" class="is-income" /> Pemasukan</div>
-        <div class="mini-value amount is-income money">{{ $rp($monthlyIncome) }}</div>
-    </div>
-    <div class="panel mini">
-        <div class="mini-label"><x-icon name="arrow-down-circle" size="16" class="is-expense" /> Pengeluaran</div>
-        <div class="mini-value amount is-expense money">{{ $rp($monthlyExpense) }}</div>
-    </div>
-</div>
-<div class="panel mini-note">
-    Selisih bulan ini:
-    <strong class="amount money {{ $netMonth < 0 ? 'is-expense' : 'is-income' }}">{{ $rp($netMonth) }}</strong>
-</div>
 
 {{-- Peringatan anggaran --}}
 @php
@@ -84,6 +61,23 @@
     </span>
     <x-icon name="chevron-right" size="18" />
 </a>
+
+<div class="section-head">
+    <h2 class="section-title">Kartu Saya</h2>
+    <a href="{{ route('accounts.index') }}" class="link">Lihat semua</a>
+</div>
+@if ($accounts->isEmpty())
+    <a href="{{ route('accounts.create') }}" class="panel budget-alert">
+        <x-icon name="plus" size="20" />
+        <span class="list-body"><span class="list-title">Tambah kartu pertama</span><span class="list-sub">Cash, rekening bank, atau e-wallet</span></span>
+    </a>
+@else
+    <div class="wstack">
+        @foreach ($accounts as $account)
+            @include('accounts._card', ['account' => $account])
+        @endforeach
+    </div>
+@endif
 
 <div class="section-head">
     <h2 class="section-title">Transaksi Terbaru</h2>

@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
 @section('title', 'Ubah Transaksi')
-@section('back', route('transactions.index'))
+@section('sheet', true)
 
 @section('content')
-<form action="{{ route('transactions.update', $transaction) }}" method="POST" class="panel form-card">
-    @csrf
-    @method('PUT')
-    @include('transactions._form', ['submitLabel' => 'Perbarui Transaksi'])
-    <p class="hint">Saldo akun akan disesuaikan otomatis setelah disimpan.</p>
-</form>
+<div class="sheet">
+    <form action="{{ route('transactions.update', $transaction) }}" method="POST" class="sheet-form">
+        @csrf
+        @method('PUT')
+        @include('transactions._form', ['submitLabel' => 'Perbarui Transaksi', 'closeUrl' => route('transactions.index')])
+        <p class="hint" style="text-align: center">Saldo akun disesuaikan otomatis setelah disimpan.</p>
+    </form>
 
-<div class="danger-zone">
-    <form action="{{ route('transactions.destroy', $transaction) }}" method="POST"
+    <form action="{{ route('transactions.destroy', $transaction) }}" method="POST" class="danger-zone"
           onsubmit="return confirm('Hapus transaksi ini? Saldo akun akan disesuaikan kembali.')">
         @csrf
         @method('DELETE')
