@@ -28,15 +28,10 @@
     <div class="emoji-grid">
         <input type="radio" name="icon" id="icon_none" value="" @checked($currentIcon === '')>
         <label for="icon_none" title="Tanpa ikon"><span class="sr-only">Tanpa ikon</span>–</label>
-        @foreach (\App\Models\Category::ICONS as $i => $emoji)
-            <input type="radio" name="icon" id="icon_{{ $i }}" value="{{ $emoji }}" @checked($currentIcon === $emoji)>
-            <label for="icon_{{ $i }}">{{ $emoji }}</label>
+        @foreach (\App\Models\Category::ICONS as $icon => $iconLabel)
+            <input type="radio" name="icon" id="icon_{{ $icon }}" value="{{ $icon }}" @checked($currentIcon === $icon)>
+            <label for="icon_{{ $icon }}" title="{{ $iconLabel }}"><x-icon :name="$icon" /><span class="sr-only">{{ $iconLabel }}</span></label>
         @endforeach
-        {{-- Ikon lama di luar daftar tetap bisa dipertahankan --}}
-        @if ($currentIcon !== '' && ! in_array($currentIcon, \App\Models\Category::ICONS, true))
-            <input type="radio" name="icon" id="icon_custom" value="{{ $currentIcon }}" checked>
-            <label for="icon_custom">{{ $currentIcon }}</label>
-        @endif
     </div>
 </fieldset>
 

@@ -18,7 +18,7 @@
                     <li>
                         <a href="{{ route('categories.edit', $category) }}" class="list-item"
                            aria-label="{{ $category->name }}, dipakai {{ $category->transactions_count }} transaksi. Ketuk untuk mengubah">
-                            <span class="cat-icon {{ $type }}" aria-hidden="true">{{ $category->icon ?: mb_substr($category->name, 0, 1) }}</span>
+                            <span class="cat-icon {{ $type }}" aria-hidden="true"><x-cat-icon :icon="$category->icon" :label="$category->name" /></span>
                             <span class="list-body">
                                 <span class="list-title">{{ $category->name }}</span>
                                 <span class="list-sub">{{ $category->transactions_count }} transaksi</span>

@@ -5,7 +5,7 @@
 @section('content')
 @php
     $net = $totalIncome - $totalExpense;
-    $activeFilters = collect(request()->only(['month', 'type', 'account_id', 'category_id']))->filter()->count();
+    $activeFilters = collect(request()->only(['q', 'month', 'type', 'account_id', 'category_id']))->filter()->count();
 @endphp
 
 {{-- Ringkasan (mengikuti filter yang aktif) --}}
@@ -31,6 +31,10 @@
         @if ($activeFilters) <span class="filters-count">{{ $activeFilters }} aktif</span> @endif
     </summary>
     <form method="GET" action="{{ route('transactions.index') }}" class="filters-body">
+        <div class="field">
+            <label class="label" for="f-q">Cari keterangan</label>
+            <input class="input" type="search" id="f-q" name="q" maxlength="100" value="{{ request('q') }}" placeholder="Contoh: kopi, bensin">
+        </div>
         <div class="form-row">
             <div class="field">
                 <label class="label" for="f-month">Bulan</label>
@@ -69,6 +73,9 @@
             <button type="submit" class="btn">Terapkan</button>
             <a href="{{ route('transactions.index') }}" class="btn btn-ghost">Reset</a>
         </div>
+        <a href="{{ route('transactions.export', request()->query()) }}" class="btn btn-ghost btn-block" download>
+            <x-icon name="list" size="18" /> Unduh CSV (sesuai filter)
+        </a>
     </form>
 </details>
 

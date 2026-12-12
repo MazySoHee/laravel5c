@@ -32,7 +32,7 @@
             <li>
                 <a href="{{ route('categories.edit', $b['category']) }}" class="list-item meter-row">
                     <span class="meter-head">
-                        <span class="cat-icon expense" aria-hidden="true">{{ $b['category']->icon ?: mb_substr($b['category']->name, 0, 1) }}</span>
+                        <span class="cat-icon expense" aria-hidden="true"><x-cat-icon :icon="$b['category']->icon" :label="$b['category']->name" /></span>
                         <span class="list-body">
                             <span class="list-title">{{ $b['category']->name }}</span>
                             <span class="list-sub">{{ $rp($b['spent']) }} dari {{ $rp($b['limit']) }}</span>
@@ -66,7 +66,7 @@
             <li>
                 <a href="{{ route('categories.edit', $category) }}" class="list-item"
                    aria-label="Atur anggaran {{ $category->name }}">
-                    <span class="cat-icon" aria-hidden="true">{{ $category->icon ?: mb_substr($category->name, 0, 1) }}</span>
+                    <span class="cat-icon" aria-hidden="true"><x-cat-icon :icon="$category->icon" :label="$category->name" /></span>
                     <span class="list-body">
                         <span class="list-title">{{ $category->name }}</span>
                         <span class="list-sub">Bulan ini {{ $rp($spent[$category->id] ?? 0) }}</span>

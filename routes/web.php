@@ -9,26 +9,48 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RecurringTransactionController;
+use App\Http\Controllers\SavingsGoalController;
+
+Route::view('/privasi', 'privacy')->name('privacy');
+// Tamu melihat halaman depan, pengguna yang sudah masuk langsung ke Beranda
+Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : view('welcome'))->name('home');
+
+// Prefix ketiga di throttle memisahkan kuota per aksi (tanpa itu semua route berbagi satu kuota per IP/user)
 
 // Halaman untuk tamu (belum login)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     // Maks. 5 percobaan PIN per menit, mencegah tebak-tebakan PIN
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1,register');
+    Route::get('/lupa-pin', [AuthController::class, 'showForgotPin'])->name('password.request');
+    Route::post('/lupa-pin', [AuthController::class, 'sendPinResetLink'])->name('password.email')->middleware('throttle:3,1,password.email');
+    // Nama route 'password.reset' dipakai oleh email reset bawaan Laravel
+    Route::get('/reset-pin/{token}', [AuthController::class, 'showResetPin'])->name('password.reset');
+    Route::post('/reset-pin', [AuthController::class, 'resetPin'])->name('password.update')->middleware('throttle:5,1,password.update');
 });
 
 // Halaman yang wajib login
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => redirect()->route('dashboard'));
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('accounts', AccountController::class);
+    Route::get('/transactions/{transaction}/struk', [TransactionController::class, 'receipt'])->name('transactions.receipt');
+    Route::get('/transactions/ekspor', [TransactionController::class, 'export'])->name('transactions.export');
     Route::resource('transactions', TransactionController::class)->except('show');
     Route::resource('categories', CategoryController::class)->except('show');
+    Route::resource('goals', SavingsGoalController::class)->except('show');
+    Route::post('/goals/{goal}/setor', [SavingsGoalController::class, 'deposit'])->name('goals.deposit');
+    Route::resource('recurring', RecurringTransactionController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::resource('transfers', TransferController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');
+    Route::get('/email/verifikasi/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware('signed')->name('verification.verify');
+    Route::post('/email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1,verification.send')->name('verification.send');
+    Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');
+    Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
+    Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

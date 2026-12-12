@@ -48,8 +48,8 @@ class Account extends Model
     /**
      * Ringkasan bulan ini: saldo awal bulan, uang masuk, uang keluar.
      * Masuk/keluar termasuk transfer, karena keduanya mengubah saldo akun ini.
-     * shortcut: saldo awal dihitung mundur dari saldo sekarang; jadi meleset bila saldo diubah manual
-     * di form akun bulan ini. Simpan riwayat saldo per bulan jika perlu angka yang pasti.
+     * Saldo awal dihitung mundur dari saldo sekarang; akurat karena perubahan saldo manual
+     * dicatat sebagai transaksi "Penyesuaian Saldo".
      */
     public function monthSummary(): array
     {

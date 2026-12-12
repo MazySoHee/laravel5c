@@ -1,7 +1,7 @@
 {{-- Satu baris transaksi; ketuk untuk mengubah --}}
 <a href="{{ route('transactions.edit', $trx) }}" class="list-item"
    aria-label="{{ $trx->category->name }}, {{ $trx->type === 'income' ? 'pemasukan' : 'pengeluaran' }} Rp {{ number_format($trx->amount, 0, ',', '.') }}, {{ $trx->transaction_date->translatedFormat('d F Y') }}. Ketuk untuk mengubah">
-    <span class="cat-icon {{ $trx->type }}" aria-hidden="true">{{ $trx->category->icon ?: mb_substr($trx->category->name, 0, 1) }}</span>
+    <span class="cat-icon {{ $trx->type }}" aria-hidden="true"><x-cat-icon :icon="$trx->category->icon" :label="$trx->category->name" /></span>
     <span class="list-body">
         <span class="list-title">{{ $trx->description ?: $trx->category->name }}</span>
         <span class="list-sub">

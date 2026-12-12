@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\Category;
+use App\Models\Transaction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -45,14 +48,37 @@ class AccountController extends Controller
 
     public function update(Request $request, Account $account)
     {
-        $account->update($this->validated($request));
+        $data = $this->validated($request);
+        $newBalance = (float) $data['balance'];
+        unset($data['balance']);
+
+        DB::transaction(function () use ($account, $data, $newBalance) {
+            $account = Account::lockForUpdate()->findOrFail($account->id);
+            $account->update($data);
+
+            // Selisih saldo dicatat sebagai transaksi agar riwayat & ringkasan bulanan tetap akurat
+            $diff = round($newBalance - (float) $account->balance, 2);
+            if ($diff != 0) {
+                $type = $diff > 0 ? 'income' : 'expense';
+                Transaction::record([
+                    'account_id'       => $account->id,
+                    'category_id'      => Category::adjustment($type)->id,
+                    'type'             => $type,
+                    'amount'           => abs($diff),
+                    'transaction_date' => today()->toDateString(),
+                    'description'      => 'Penyesuaian saldo',
+                ]);
+            }
+        });
 
         return redirect()->route('accounts.show', $account)->with('success', 'Akun berhasil diperbarui.');
     }
 
     public function destroy(Account $account)
     {
-        $account->delete();
+        $receipts = $account->transactions()->whereNotNull('receipt_path')->pluck('receipt_path')->all();
+        $account->delete(); // transaksi ikut terhapus lewat cascade
+        \Illuminate\Support\Facades\Storage::disk('local')->delete($receipts);
 
         return redirect()->route('accounts.index')->with('success', 'Akun berhasil dihapus.');
     }

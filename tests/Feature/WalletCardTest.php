@@ -66,6 +66,31 @@ class WalletCardTest extends TestCase
         $this->assertEquals(100000, $cash->monthSummary()['in']);
     }
 
+    public function test_editing_balance_records_adjustment_transaction(): void
+    {
+        $bank = Account::create(['name' => 'Bank', 'type' => 'bank', 'balance' => 1000000, 'color' => 'ocean']);
+        $form = fn ($balance) => ['name' => 'Bank BRI', 'type' => 'bank', 'balance' => $balance, 'color' => 'ocean'];
+
+        $this->put(route('accounts.update', $bank), $form(1250000))->assertRedirect(route('accounts.show', $bank));
+        $bank->refresh();
+        $this->assertEquals(1250000, $bank->balance);
+        $this->assertSame('Bank BRI', $bank->name);
+        $adj = Transaction::firstOrFail();
+        $this->assertSame(['income', 'Penyesuaian Saldo', 'Penyesuaian saldo'], [$adj->type, $adj->category->name, $adj->description]);
+        $this->assertEquals(250000, $adj->amount);
+
+        $this->put(route('accounts.update', $bank), $form(1200000));
+        $this->assertEquals(1200000, $bank->fresh()->balance);
+        $this->assertEquals(50000, Transaction::where('type', 'expense')->value('amount'));
+
+        // Saldo awal bulan tidak lagi meleset
+        $this->assertEquals(1000000, $bank->fresh()->monthSummary()['start']);
+
+        // Tanpa perubahan saldo: tidak ada transaksi baru
+        $this->put(route('accounts.update', $bank), $form(1200000));
+        $this->assertSame(2, Transaction::count());
+    }
+
     public function test_transaction_sheet_form(): void
     {
         $bank = Account::create(['name' => 'Bank', 'type' => 'bank', 'balance' => 0]);

@@ -1,58 +1,107 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<p align="center"><img src="public/icons/icon.svg" width="96" alt="Logo Sakuria"></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+<h1 align="center">Sakuria</h1>
 
-## About Laravel
+<p align="center">Catatan keuangan pribadi berbasis web, mobile-first, dengan nuansa batik mega mendung.</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet dan rekening, mengatur anggaran bulanan, dan menabung untuk target tertentu. Antarmukanya berbahasa Indonesia dan dirancang untuk layar HP, dan bisa dipasang ke layar utama sebagai PWA.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Keuangan**
+- **Kartu dompet:** uang tunai, rekening bank, dan e-wallet tampil sebagai kartu bertumpuk. Saldo diperbarui otomatis di setiap transaksi.
+- **Transaksi:** pemasukan dan pengeluaran per kategori, dengan catatan dan **foto struk** opsional (disimpan privat).
+- **Riwayat dan filter:** filter per bulan, tipe, akun, dan kategori, plus **pencarian** lewat keterangan.
+- **Transfer antar akun:** saldo kedua akun disesuaikan, dan transfer bisa dibatalkan.
+- **Transaksi berulang:** gaji, kos, dan langganan dicatat otomatis setiap bulan (tanggal 1–28).
+- **Penyesuaian saldo:** mengubah saldo di form akun dicatat sebagai transaksi "Penyesuaian Saldo", jadi riwayat tetap akurat.
+- **Anggaran bulanan:** batas per kategori pengeluaran, dengan peringatan "hampir habis" (80%) dan "terlampaui".
+- **Laporan:** grafik ringkasan bulanan.
+- **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
+- **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
 
-## Learning Laravel
+**Akun dan keamanan**
+- Daftar dan masuk dengan **nomor HP + PIN 6 digit**. PIN disimpan sebagai hash.
+- **Verifikasi email** dan **reset PIN lewat email**. Tautan reset hanya dikirim ke email yang sudah terverifikasi.
+- Ganti PIN, ganti email (wajib memasukkan PIN), dan **hapus akun** beserta seluruh datanya.
+- Data setiap pengguna terisolasi lewat global scope (`App\Models\Concerns\BelongsToUser`). Membuka data milik orang lain menghasilkan 404.
+- Batas percobaan per aksi: login, daftar, lupa PIN, dan lainnya masing-masing punya kuota sendiri.
+- Ekspor CSV aman dari *formula injection*.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**Tampilan**
+- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, dan Kebijakan Privasi (UU PDP No. 27/2022).
+- Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
+- PWA: `manifest.webmanifest` beserta ikon 180/192/512.
+- Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Teknologi
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- PHP 8.3+ dan Laravel 13
+- MySQL (dipakai di pengembangan) atau SQLite (dipakai saat tes)
+- Blade + CSS biasa (`public/css/style.css`), tanpa langkah build front-end
+- PHPUnit untuk tes fitur
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Menjalankan secara lokal
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Atur koneksi database di `.env`. Contoh untuk MySQL:
 
-## Contributing
+```env
+DB_CONNECTION=mysql
+DB_DATABASE=keuangan_pribadi
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Bisa juga memakai SQLite, yang menjadi bawaan `.env.example`: biarkan `DB_CONNECTION=sqlite` dan buat file `database/database.sqlite` yang kosong.
 
-## Code of Conduct
+Lalu jalankan migrasi dan isi akun demo:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-## Security Vulnerabilities
+Buka http://localhost:8000. Akun demo: **081234567890**, PIN **123456**.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Email (verifikasi dan reset PIN) secara bawaan hanya ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Tautannya bisa disalin dari sana untuk mencoba alurnya.
 
-## License
+## Tes
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+```
+
+Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MySQL `utf8mb4_unicode_ci`, yang menganggap semua emoji sama. Pencocokan string khusus seperti emoji di migrasi data sebaiknya dilakukan di PHP, bukan lewat `where` di SQL.
+
+## Persiapan sebelum rilis publik
+
+| Kebutuhan | Keterangan |
+|---|---|
+| `.env` produksi | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=error`, `SESSION_ENCRYPT=true`, `APP_URL` dengan HTTPS |
+| Pengiriman email | Isi `MAIL_*` dengan layanan SMTP (misalnya Brevo) agar verifikasi email dan reset PIN benar-benar terkirim |
+| Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang tercatat (`sakuria:recurring`, setiap hari pukul 00:10) |
+| Batas unggah PHP | `upload_max_filesize = 6M` dan `post_max_size = 8M` untuk foto struk (maks. 5 MB) |
+| Penyimpanan | Folder `storage/app/private` (foto struk) harus persisten dan ikut dicadangkan |
+| Cadangan | Backup database secara berkala |
+| Kebijakan Privasi | Ganti `[isi email kontak]` di `resources/views/privacy.blade.php` dan tinjau isinya |
+
+## Struktur singkat
+
+```
+app/Http/Controllers/   Auth, Dashboard, Account, Transaction, Category, Transfer,
+                        Budget, Report, RecurringTransaction, SavingsGoal
+app/Models/             Account, Category, Transaction, Transfer, RecurringTransaction,
+                        SavingsGoal, User (+ Concerns/BelongsToUser)
+resources/views/        Blade per fitur, errors/, layouts/, partials/pwa
+routes/web.php          Rute aplikasi
+routes/console.php      Perintah sakuria:recurring dan jadwalnya
+public/css/style.css    Seluruh gaya, termasuk motif batik (variabel --batik)
+public/icons/           Logo dan ikon PWA
+tests/Feature/          Tes fitur
+```

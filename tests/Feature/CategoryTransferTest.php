@@ -30,7 +30,7 @@ class CategoryTransferTest extends TestCase
             $this->get(route($page))->assertOk();
         }
 
-        $this->post(route('categories.store'), ['name' => 'Belanja', 'type' => 'expense', 'icon' => '🛒'])
+        $this->post(route('categories.store'), ['name' => 'Belanja', 'type' => 'expense', 'icon' => 'shopping-cart'])
             ->assertRedirect(route('categories.index'));
         $belanja = Category::where('name', 'Belanja')->firstOrFail();
         $this->assertSame($this->user->id, $belanja->user_id);
@@ -112,5 +112,21 @@ class CategoryTransferTest extends TestCase
             'from_account_id' => $bobAccount->id, 'to_account_id' => $mine->id, 'amount' => 500, 'transfer_date' => now()->toDateString(),
         ])->assertSessionHasErrors('to_account_id');
         $this->assertEquals(1000, Account::withoutGlobalScopes()->find($mine->id)->balance);
+    }
+
+    public function test_old_emoji_icons_are_converted_to_svg(): void
+    {
+        $user = \App\Models\User::first() ?? \App\Models\User::factory()->create();
+        $ids = collect(['🍔', '🦄', 'utensils', '💰', '🚗'])->map(fn ($icon) => \Illuminate\Support\Facades\DB::table('categories')->insertGetId([
+            'user_id' => $user->id, 'name' => 'K' . $icon, 'type' => 'expense', 'icon' => $icon,
+            'created_at' => now(), 'updated_at' => now(),
+        ]));
+
+        (require database_path('migrations/2026_12_13_300000_convert_category_emoji_to_svg_icons.php'))->up();
+
+        $this->assertSame(['utensils', null, 'utensils', 'banknote', 'car'], $ids->map(fn ($id) => Category::withoutGlobalScopes()->find($id)->icon)->all());
+
+        $this->post(route('categories.store'), ['name' => 'Aneh', 'type' => 'expense', 'icon' => '🦄'])->assertSessionHasErrors('icon');
+        $this->get(route('categories.index'))->assertOk()->assertSee('<svg', false);
     }
 }

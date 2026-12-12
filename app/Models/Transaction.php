@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class Transaction extends Model
 {
@@ -18,12 +19,31 @@ class Transaction extends Model
         'transaction_date',
         'type',
         'description',
+        'receipt_path',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'transaction_date' => 'date',
     ];
+
+    /** Simpan transaksi baru dan perbarui saldo akunnya dalam satu transaksi database */
+    public static function record(array $data): self
+    {
+        return DB::transaction(function () use ($data) {
+            $account = Account::lockForUpdate()->findOrFail($data['account_id']);
+            $transaction = static::create($data);
+            $account->increment('balance', static::delta($data['type'], $data['amount']));
+
+            return $transaction;
+        });
+    }
+
+    /** Pengaruh transaksi ke saldo: income = +amount, expense = -amount */
+    public static function delta(string $type, $amount): float
+    {
+        return $type === 'income' ? (float) $amount : -(float) $amount;
+    }
 
     /**
      * Total pengeluaran per kategori dalam rentang tanggal: [category_id => total].

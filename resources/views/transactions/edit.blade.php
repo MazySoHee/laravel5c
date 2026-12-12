@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="sheet">
-    <form action="{{ route('transactions.update', $transaction) }}" method="POST" class="sheet-form">
+    <form action="{{ route('transactions.update', $transaction) }}" method="POST" enctype="multipart/form-data" class="sheet-form">
         @csrf
         @method('PUT')
         @include('transactions._form', ['submitLabel' => 'Perbarui Transaksi', 'closeUrl' => route('transactions.index')])

@@ -19,14 +19,19 @@ class Category extends Model
 
     // Kategori awal yang dibuat untuk setiap user baru
     public const DEFAULTS = [
-        ['name' => 'Gaji', 'type' => 'income', 'icon' => '💰'],
-        ['name' => 'Freelance', 'type' => 'income', 'icon' => '💻'],
-        ['name' => 'Makan & Minum', 'type' => 'expense', 'icon' => '🍔'],
-        ['name' => 'Transportasi', 'type' => 'expense', 'icon' => '🚗'],
+        ['name' => 'Gaji', 'type' => 'income', 'icon' => 'banknote'],
+        ['name' => 'Freelance', 'type' => 'income', 'icon' => 'laptop'],
+        ['name' => 'Makan & Minum', 'type' => 'expense', 'icon' => 'utensils'],
+        ['name' => 'Transportasi', 'type' => 'expense', 'icon' => 'car'],
     ];
 
-    // Pilihan ikon di form kategori
-    public const ICONS = ['💰', '💻', '🎁', '📈', '🍔', '🚗', '🛒', '🏠', '💡', '📱', '🎓', '💊', '🎮', '✈️', '👕', '❤️'];
+    // Pilihan ikon (SVG di komponen x-icon) => label untuk pembaca layar
+    public const ICONS = [
+        'banknote' => 'Uang', 'laptop' => 'Laptop', 'gift' => 'Hadiah', 'trending-up' => 'Investasi',
+        'utensils' => 'Makan', 'car' => 'Kendaraan', 'shopping-cart' => 'Belanja', 'home' => 'Rumah',
+        'lightbulb' => 'Listrik', 'smartphone' => 'Pulsa', 'graduation-cap' => 'Pendidikan', 'pill' => 'Kesehatan',
+        'gamepad' => 'Hiburan', 'plane' => 'Liburan', 'shirt' => 'Pakaian', 'heart' => 'Donasi', 'equal' => 'Penyesuaian',
+    ];
 
     /**
      * Status anggaran untuk total pengeluaran tertentu.
@@ -48,6 +53,12 @@ class Category extends Model
             'pct'   => (int) round($pct),
             'state' => $pct > 100 ? 'over' : ($pct >= self::BUDGET_WARN_PCT ? 'warn' : 'ok'),
         ];
+    }
+
+    /** Kategori sistem untuk selisih saldo saat saldo akun diubah manual; dibuat saat pertama dibutuhkan */
+    public static function adjustment(string $type): self
+    {
+        return static::firstOrCreate(['name' => 'Penyesuaian Saldo', 'type' => $type], ['icon' => 'equal']);
     }
 
     public function transactions(): HasMany

@@ -10,7 +10,7 @@
     @include('accounts._form', [
         'submitLabel'  => 'Perbarui Akun',
         'balanceLabel' => 'Saldo',
-        'balanceHint'  => 'Mengubah saldo di sini tidak tercatat sebagai transaksi. Untuk koreksi yang tercatat, gunakan menu Transaksi.',
+        'balanceHint'  => 'Jika saldo diubah, selisihnya otomatis dicatat sebagai transaksi "Penyesuaian Saldo".',
     ])
 </form>
 

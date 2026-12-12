@@ -24,6 +24,15 @@
         @error('phone') <div class="error-text" id="phone-error">{{ $message }}</div> @enderror
     </div>
 
+    <div class="field">
+        <label class="label" for="email">Email</label>
+        <input class="input @error('email') is-invalid @enderror" type="email" name="email" id="email"
+               autocomplete="email" placeholder="nama@email.com" required aria-describedby="email-hint"
+               value="{{ old('email') }}" @error('email') aria-invalid="true" @enderror>
+        <div class="list-sub" id="email-hint">Dipakai untuk membuat PIN baru jika kamu lupa PIN.</div>
+        @error('email') <div class="error-text" id="email-error">{{ $message }}</div> @enderror
+    </div>
+
     <div class="form-row">
         <div class="field">
             <label class="label" for="pin">PIN (6 angka)</label>
@@ -40,6 +49,7 @@
     </div>
     @error('pin') <div class="error-text field" id="pin-error">{{ $message }}</div> @enderror
 
+    <p class="list-sub">Dengan mendaftar, kamu menyetujui <a href="{{ route('privacy') }}">Kebijakan Privasi</a> Sakuria.</p>
     <button type="submit" class="btn btn-block">Daftar</button>
 </form>
 

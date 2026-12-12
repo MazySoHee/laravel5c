@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Beranda · UangKu')
+@section('title', 'Beranda · Sakuria')
 
 @section('content')
 @php
@@ -11,7 +11,7 @@
 <header class="home-head">
     <div>
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
-        <h1 class="home-title">Dompetku</h1>
+        <h1 class="home-title">Sakuria</h1>
     </div>
     <div class="head-actions">
         <button type="button" class="round-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
@@ -20,6 +20,40 @@
         <a href="{{ route('profile') }}" class="round-btn" aria-label="Profil"><x-icon name="user" size="20" /></a>
     </div>
 </header>
+
+@php
+    $user = auth()->user();
+    $steps = [
+        ['done' => $totalAccounts > 0, 'title' => 'Tambah kartu pertama', 'sub' => 'Uang tunai, rekening bank, atau e-wallet beserta saldonya', 'url' => route('accounts.create')],
+        ['done' => $totalTransactions > 0, 'title' => 'Catat transaksi pertama', 'sub' => 'Misalnya makan siang hari ini', 'url' => route('transactions.create')],
+        ['done' => $user->hasVerifiedEmail(), 'title' => $user->email ? 'Verifikasi email' : 'Tambahkan email', 'sub' => 'Supaya PIN bisa dipulihkan jika lupa', 'url' => route('profile')],
+    ];
+    // Panduan tampil sampai kartu & transaksi pertama ada
+    $onboarding = ! ($steps[0]['done'] && $steps[1]['done']);
+@endphp
+
+@if ($onboarding)
+    <section class="panel onboarding" aria-labelledby="onboarding-title">
+        <h2 id="onboarding-title" class="section-title">Mulai pakai Sakuria</h2>
+        <p class="list-sub">{{ collect($steps)->where('done', true)->count() }} dari {{ count($steps) }} langkah selesai</p>
+        <ol class="list">
+            @foreach ($steps as $i => $step)
+                <li>
+                    <a href="{{ $step['url'] }}" class="list-item {{ $step['done'] ? 'is-done' : '' }}">
+                        <span class="cat-icon {{ $step['done'] ? 'income' : '' }}" aria-hidden="true">
+                            @if ($step['done']) <x-icon name="check" size="18" /> @else {{ $i + 1 }} @endif
+                        </span>
+                        <span class="list-body">
+                            <span class="list-title">{{ $step['title'] }}@if ($step['done'])<span class="sr-only"> (selesai)</span>@endif</span>
+                            <span class="list-sub">{{ $step['sub'] }}</span>
+                        </span>
+                        <x-icon name="chevron-right" size="18" />
+                    </a>
+                </li>
+            @endforeach
+        </ol>
+    </section>
+@endif
 
 <section class="panel summary" aria-label="Ringkasan saldo">
     <div class="summary-label">Total Saldo</div>
@@ -37,6 +71,17 @@
     <a href="{{ route('transfers.create') }}" class="pill"><x-icon name="repeat" size="18" /> Transfer</a>
     <a href="{{ route('reports.index') }}" class="pill"><x-icon name="bar-chart" size="18" /> Laporan</a>
 </nav>
+
+@unless ($onboarding || auth()->user()->hasVerifiedEmail())
+    <a href="{{ route('profile') }}" class="panel budget-alert is-warn">
+        <x-icon name="alert-circle" size="20" />
+        <span class="list-body">
+            <span class="list-title">{{ auth()->user()->email ? 'Verifikasi emailmu' : 'Tambahkan email' }}</span>
+            <span class="list-sub">Supaya PIN bisa dipulihkan jika kamu lupa</span>
+        </span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endunless
 
 {{-- Peringatan anggaran --}}
 @php

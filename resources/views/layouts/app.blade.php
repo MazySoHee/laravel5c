@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#1D4ED8">
-    <title>@yield('title', 'UangKu')</title>
+    <title>@yield('title', 'Sakuria')</title>
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    @include('partials.pwa')
     {{-- Terapkan tema tersimpan sedini mungkin (mengurangi kedip) --}}
     <script>
         try {

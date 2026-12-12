@@ -45,7 +45,7 @@
                 @php $share = $monthExpense > 0 ? round($row['total'] / $monthExpense * 100) : 0; @endphp
                 <li title="{{ $row['name'] }}: {{ $rp($row['total']) }} ({{ $share }}%)">
                     <div class="hbar-meta">
-                        <span>{{ $row['icon'] }} {{ $row['name'] }}</span>
+                        <span><span aria-hidden="true"><x-cat-icon :icon="$row['icon']" :label="$row['name']" :size="16" /></span> {{ $row['name'] }}</span>
                         <span><span class="amount">{{ $rp($row['total']) }}</span> <span class="t-muted">· {{ $share }}%</span></span>
                     </div>
                     <div class="hbar-track" aria-hidden="true">

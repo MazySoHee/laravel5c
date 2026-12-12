@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
 {
@@ -46,12 +49,16 @@ class AuthController extends Controller
         $data = $request->validate([
             'name'  => ['required', 'string', 'max:100'],
             'phone' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'pin'   => ['required', 'digits:6', 'confirmed'],
         ], [
             'name.required'  => 'Nama wajib diisi.',
             'phone.required' => 'Nomor HP wajib diisi.',
             'phone.regex'    => 'Nomor HP harus diawali 08 dan berisi 10–13 angka.',
             'phone.unique'   => 'Nomor HP ini sudah terdaftar.',
+            'email.required' => 'Email wajib diisi (dipakai jika lupa PIN).',
+            'email.email'    => 'Format email tidak valid.',
+            'email.unique'   => 'Email ini sudah terdaftar.',
             'pin.required'   => 'PIN wajib diisi.',
             'pin.digits'     => 'PIN harus 6 digit angka.',
             'pin.confirmed'  => 'Konfirmasi PIN tidak cocok.',
@@ -61,6 +68,7 @@ class AuthController extends Controller
             $user = User::create([
                 'name'     => $data['name'],
                 'phone'    => $data['phone'],
+                'email'    => $data['email'],
                 'password' => $data['pin'], // di-hash otomatis oleh cast 'hashed'
             ]);
             $user->categories()->createMany(Category::DEFAULTS);
@@ -70,8 +78,158 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $this->sendVerification($user);
 
         return redirect()->route('dashboard');
+    }
+
+    public function updatePin(Request $request)
+    {
+        $data = $request->validate([
+            'current_pin' => ['required', 'current_password'],
+            'pin'         => ['required', 'digits:6', 'confirmed', 'different:current_pin'],
+        ], [
+            'current_pin.required'         => 'PIN lama wajib diisi.',
+            'current_pin.current_password' => 'PIN lama salah.',
+            'pin.required'                 => 'PIN baru wajib diisi.',
+            'pin.digits'                   => 'PIN harus 6 digit angka.',
+            'pin.confirmed'                => 'Konfirmasi PIN tidak cocok.',
+            'pin.different'                => 'PIN baru harus berbeda dari PIN lama.',
+        ]);
+
+        $request->user()->update(['password' => $data['pin']]); // di-hash otomatis oleh cast 'hashed'
+
+        return back()->with('success', 'PIN berhasil diganti.');
+    }
+
+    public function updateEmail(Request $request)
+    {
+        // PIN wajib: email menentukan siapa yang bisa me-reset PIN, jadi jangan bisa diganti tanpa PIN
+        $data = $request->validate([
+            'email'       => ['required', 'email', 'max:255', 'unique:users,email,' . $request->user()->id],
+            'email_pin'   => ['required', 'current_password'],
+        ], [
+            'email.required'             => 'Email wajib diisi.',
+            'email.email'                => 'Format email tidak valid.',
+            'email.unique'               => 'Email ini sudah dipakai akun lain.',
+            'email_pin.required'         => 'Masukkan PIN untuk menyimpan email.',
+            'email_pin.current_password' => 'PIN salah.',
+        ]);
+
+        $user = $request->user();
+        if ($user->email === $data['email']) {
+            return back()->with('success', 'Email tidak berubah.');
+        }
+
+        // Email baru wajib diverifikasi ulang sebelum bisa dipakai reset PIN
+        $user->forceFill(['email' => $data['email'], 'email_verified_at' => null])->save();
+        $this->sendVerification($user);
+
+        return back()->with('success', 'Email disimpan. Cek kotak masuk untuk verifikasi.');
+    }
+
+    public function verifyEmail(EmailVerificationRequest $request)
+    {
+        $request->fulfill();
+
+        return redirect()->route('profile')->with('success', 'Email berhasil diverifikasi.');
+    }
+
+    public function resendVerification(Request $request)
+    {
+        if ($request->user()->hasVerifiedEmail() || ! $request->user()->email) {
+            return back();
+        }
+        $this->sendVerification($request->user());
+
+        return back()->with('success', 'Tautan verifikasi dikirim ulang. Cek juga folder spam.');
+    }
+
+    /** Gagal kirim email tidak boleh menggagalkan daftar/simpan; pengguna bisa kirim ulang dari halaman Saya */
+    private function sendVerification(User $user): void
+    {
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function showForgotPin()
+    {
+        return view('auth.forgot-pin');
+    }
+
+    public function sendPinResetLink(Request $request)
+    {
+        $request->validate(['email' => ['required', 'email']], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email'    => 'Format email tidak valid.',
+        ]);
+
+        // Hanya email terverifikasi: email salah ketik tidak boleh bisa mengambil alih akun
+        if (User::where('email', $request->email)->whereNotNull('email_verified_at')->exists()) {
+            Password::sendResetLink($request->only('email'));
+        }
+
+        // Pesan sama apa pun hasilnya, agar orang tidak bisa mengecek email mana yang terdaftar
+        return back()->with('success', 'Jika email itu terdaftar, tautan untuk membuat PIN baru sudah dikirim. Cek juga folder spam.');
+    }
+
+    public function showResetPin(Request $request, string $token)
+    {
+        return view('auth.reset-pin', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function resetPin(Request $request)
+    {
+        $data = $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email'],
+            'pin'   => ['required', 'digits:6', 'confirmed'],
+        ], [
+            'pin.required'  => 'PIN baru wajib diisi.',
+            'pin.digits'    => 'PIN harus 6 digit angka.',
+            'pin.confirmed' => 'Konfirmasi PIN tidak cocok.',
+        ]);
+
+        $status = Password::reset(
+            ['email' => $data['email'], 'token' => $data['token'], 'password' => $data['pin']],
+            function (User $user, string $pin) {
+                $user->forceFill(['password' => $pin])->setRememberToken(null); // putus sesi "ingat saya" lama
+                $user->save();
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return back()->withErrors(['email' => 'Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.'])->onlyInput('email');
+        }
+
+        return redirect()->route('login')->with('success', 'PIN baru tersimpan. Silakan masuk.');
+    }
+
+    public function destroyAccount(Request $request)
+    {
+        $request->validate(
+            ['delete_pin' => ['required', 'current_password']],
+            ['delete_pin.required' => 'Masukkan PIN untuk menghapus akun.', 'delete_pin.current_password' => 'PIN salah.'],
+        );
+
+        $user = $request->user();
+        // Logout dulu: logout menyimpan remember_token, yang akan membuat ulang user bila sudah terhapus
+        Auth::logout();
+
+        DB::transaction(function () use ($user) {
+            // Transaksi dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
+            Transaction::where('user_id', $user->id)->delete();
+            $user->delete(); // akun, kategori, transfer ikut terhapus lewat cascadeOnDelete
+        });
+        \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory('receipts/' . $user->id);
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('success', 'Akun dan seluruh datamu sudah dihapus.');
     }
 
     public function logout(Request $request)

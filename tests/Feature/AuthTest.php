@@ -24,7 +24,7 @@ class AuthTest extends TestCase
     public function test_register_creates_user_with_hashed_pin_and_default_categories(): void
     {
         $this->post(route('register'), [
-            'name' => 'Budi', 'phone' => '081111111111', 'pin' => '246810', 'pin_confirmation' => '246810',
+            'name' => 'Budi', 'phone' => '081111111111', 'email' => 'budi@example.com', 'pin' => '246810', 'pin_confirmation' => '246810',
         ])->assertRedirect(route('dashboard'));
 
         $user = User::where('phone', '081111111111')->firstOrFail();
@@ -32,13 +32,14 @@ class AuthTest extends TestCase
         $this->assertNotSame('246810', $user->password);
         $this->assertTrue(Hash::check('246810', $user->password));
         $this->assertSame(count(Category::DEFAULTS), $user->categories()->count());
+        $this->assertSame('budi@example.com', $user->email);
     }
 
     public function test_register_rejects_bad_input(): void
     {
         $this->post(route('register'), [
-            'name' => 'Budi', 'phone' => '12345', 'pin' => '12ab', 'pin_confirmation' => '9999',
-        ])->assertSessionHasErrors(['phone', 'pin']);
+            'name' => 'Budi', 'phone' => '12345', 'email' => 'bukan-email', 'pin' => '12ab', 'pin_confirmation' => '9999',
+        ])->assertSessionHasErrors(['phone', 'email', 'pin']);
         $this->assertGuest();
     }
 

@@ -27,6 +27,7 @@
     <label class="check">
         <input type="checkbox" name="remember" value="1"> Ingat saya
     </label>
+    <p class="list-sub"><a href="{{ route('password.request') }}">Lupa PIN?</a></p>
 
     <button type="submit" class="btn btn-block">Masuk</button>
 </form>

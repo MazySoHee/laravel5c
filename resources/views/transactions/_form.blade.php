@@ -67,7 +67,7 @@
             <input type="radio" name="category_id" id="cat_{{ $category->id }}" value="{{ $category->id }}"
                    @checked($currentCategory === (string) $category->id) required>
             <label for="cat_{{ $category->id }}" class="choice cat-choice" data-type="{{ $category->type }}">
-                <span aria-hidden="true">{{ $category->icon ?: '•' }}</span> {{ $category->name }}
+                <span aria-hidden="true"><x-cat-icon :icon="$category->icon" :label="$category->name" :size="16" /></span> {{ $category->name }}
             </label>
         @endforeach
         <a href="{{ route('categories.create', ['type' => $currentType]) }}" class="choice choice-new">+ Kategori</a>
@@ -78,6 +78,19 @@
     <label for="transaction_date" class="label" style="margin:0">Tanggal</label>
     <input class="input @error('transaction_date') is-invalid @enderror" type="date" name="transaction_date" id="transaction_date"
            value="{{ old('transaction_date', $transaction?->transaction_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" required>
+</div>
+
+<div class="field receipt-field">
+    <label class="label" for="receipt">Foto struk <span class="label-opt">(opsional, maks. 5 MB)</span></label>
+    @if ($transaction?->receipt_path)
+        <a href="{{ route('transactions.receipt', $transaction) }}" target="_blank" rel="noopener" class="receipt-thumb">
+            <img src="{{ route('transactions.receipt', $transaction) }}" alt="Foto struk transaksi ini" loading="lazy">
+        </a>
+        <label class="check"><input type="checkbox" name="remove_receipt" value="1"> Hapus foto struk</label>
+    @endif
+    <input class="input @error('receipt') is-invalid @enderror" type="file" name="receipt" id="receipt" accept="image/jpeg,image/png,image/webp"
+           @error('receipt') aria-invalid="true" aria-describedby="receipt-error" @enderror>
+    @error('receipt') <div class="error-text" id="receipt-error">{{ $message }}</div> @enderror
 </div>
 
 <button type="submit" class="btn btn-block" style="margin-top: 24px;">{{ $submitLabel }}</button>
