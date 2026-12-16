@@ -107,6 +107,29 @@
     <x-icon name="chevron-right" size="18" />
 </a>
 
+@if ($upcomingSubs->isNotEmpty())
+    <a href="{{ route('subscriptions.index') }}" class="panel budget-alert is-warn">
+        <x-icon name="repeat" size="20" />
+        <span class="list-body">
+            <span class="list-title">{{ $upcomingSubs->count() }} langganan ditagih minggu ini</span>
+            <span class="list-sub money">{{ $upcomingSubs->pluck('name')->join(', ') }} · total {{ $rp($upcomingSubs->sum('amount')) }}</span>
+        </span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endif
+
+@if ($cryptoValue !== null)
+    <a href="{{ route('crypto.index') }}" class="panel budget-alert">
+        <x-icon name="trending-up" size="20" />
+        <span class="list-body">
+            <span class="list-title">Aset Crypto</span>
+            <span class="list-sub">Tidak termasuk Total Saldo</span>
+        </span>
+        <span class="amount money">{{ $rp($cryptoValue) }}</span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endif
+
 <div class="section-head">
     <h2 class="section-title">Kartu Saya</h2>
     <a href="{{ route('accounts.index') }}" class="link">Lihat semua</a>

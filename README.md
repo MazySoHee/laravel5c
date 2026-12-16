@@ -18,6 +18,8 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Anggaran bulanan:** batas per kategori pengeluaran, dengan peringatan "hampir habis" (80%) dan "terlampaui".
 - **Laporan:** grafik ringkasan bulanan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
+- **Langganan:** Netflix, Spotify, iCloud, dan lainnya, dengan siklus bulanan atau tahunan. Tagihan dicatat otomatis sebagai pengeluaran saat jatuh tempo, email pengingat dikirim 3 hari sebelumnya, dan Beranda menampilkan tagihan minggu ini.
+- **Aset crypto:** catat jumlah koin (12 koin populer). Nilai Rupiah dihitung dari harga CoinGecko yang di-cache 5 menit, dan untung/rugi dihitung dari modal. Kalau CoinGecko gagal, aplikasi memakai harga terakhir. Aset crypto tidak memengaruhi saldo kartu.
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
 - **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
@@ -89,7 +91,8 @@ Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MyS
 |---|---|
 | `.env` produksi | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=error`, `SESSION_ENCRYPT=true`, `APP_URL` dengan HTTPS |
 | Pengiriman email | Isi `MAIL_*` dengan layanan SMTP (misalnya Brevo) agar verifikasi email dan reset PIN benar-benar terkirim |
-| Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang tercatat (`sakuria:recurring`, setiap hari pukul 00:10) |
+| Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang (`sakuria:recurring`, pukul 00:10) serta tagihan dan pengingat langganan (`sakuria:subscriptions`, pukul 07:00) berjalan |
+| Koneksi keluar | Server harus bisa menghubungi `https://api.coingecko.com` untuk harga crypto |
 | Batas unggah PHP | `upload_max_filesize = 6M` dan `post_max_size = 8M` untuk foto struk (maks. 5 MB) |
 | Penyimpanan | Folder `storage/app/private` (foto struk) harus persisten dan ikut dicadangkan |
 | Cadangan | Backup database secara berkala |
@@ -104,7 +107,7 @@ app/Models/             Account, Category, Transaction, Transfer, RecurringTrans
                         SavingsGoal, User (+ Concerns/BelongsToUser)
 resources/views/        Blade per fitur, errors/, layouts/, partials/pwa
 routes/web.php          Rute aplikasi
-routes/console.php      Perintah sakuria:recurring dan jadwalnya
+routes/console.php      Perintah sakuria:recurring, sakuria:subscriptions, dan jadwalnya
 public/css/style.css    Seluruh gaya, termasuk motif batik (variabel --batik)
 public/icons/           Logo dan ikon PWA
 tests/Feature/          Tes fitur

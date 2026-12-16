@@ -312,6 +312,8 @@ class AuthController extends Controller
             'transfers' => $rows(\App\Models\Transfer::class),
             'recurring_transactions' => $rows(\App\Models\RecurringTransaction::class),
             'savings_goals' => $rows(\App\Models\SavingsGoal::class),
+            'subscriptions' => $rows(\App\Models\Subscription::class),
+            'crypto_holdings' => $rows(\App\Models\CryptoHolding::class),
         ];
 
         return response()->streamDownload(
@@ -333,8 +335,10 @@ class AuthController extends Controller
         Auth::logout();
 
         DB::transaction(function () use ($user) {
-            // Transaksi dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
+            // Transaksi, transaksi berulang, dan langganan dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
             Transaction::where('user_id', $user->id)->delete();
+            \App\Models\RecurringTransaction::where('user_id', $user->id)->delete();
+            \App\Models\Subscription::where('user_id', $user->id)->delete();
             $user->delete(); // akun, kategori, transfer ikut terhapus lewat cascadeOnDelete
         });
         \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory('receipts/' . $user->id);

@@ -54,6 +54,9 @@ class CategoryController extends Controller
         if (\App\Models\RecurringTransaction::where('category_id', $category->id)->exists()) {
             return back()->with('error', "Kategori \"{$category->name}\" masih dipakai transaksi berulang. Hentikan jadwalnya dulu.");
         }
+        if (\App\Models\Subscription::where('category_id', $category->id)->exists()) {
+            return back()->with('error', "Kategori \"{$category->name}\" masih dipakai langganan. Ganti kategori langganannya dulu.");
+        }
         if ($used > 0) {
             return back()->with('error', "Kategori \"{$category->name}\" masih dipakai {$used} transaksi, jadi tidak bisa dihapus.");
         }
