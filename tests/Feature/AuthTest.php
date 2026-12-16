@@ -68,6 +68,34 @@ class AuthTest extends TestCase
         $this->post(route('login'), ['phone' => '083333333333', 'pin' => '123456'])->assertStatus(429);
     }
 
+    public function test_phone_is_locked_after_five_wrong_pins_even_across_ips(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // simulasikan banyak IP
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->create(['phone' => '084444444444']);
+
+        foreach (range(1, 5) as $_) {
+            $this->post(route('login'), ['phone' => '084444444444', 'pin' => '000000']);
+        }
+
+        // PIN benar pun ditolak selama terkunci
+        $this->post(route('login'), ['phone' => '084444444444', 'pin' => '123456'])
+            ->assertSessionHasErrors(['pin' => 'Terlalu banyak PIN salah. Coba lagi dalam 15 menit.']);
+        $this->assertGuest();
+
+        $this->travel(16)->minutes();
+        $this->post(route('login'), ['phone' => '084444444444', 'pin' => '123456'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get(route('login'))
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy');
+    }
+
     public function test_users_cannot_see_or_use_each_others_data(): void
     {
         $alice = User::factory()->create();

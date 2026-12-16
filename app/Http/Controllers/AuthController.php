@@ -9,10 +9,15 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
+    private const LOGIN_MAX_FAILS = 5;
+    private const LOGIN_LOCK_SECONDS = 15 * 60;
+
     public function showLogin()
     {
         return view('auth.login');
@@ -29,14 +34,48 @@ class AuthController extends Controller
             'pin.digits'     => 'PIN harus 6 digit angka.',
         ]);
 
+        // Kuota per nomor HP (bukan per IP): menahan tebak PIN dari banyak IP sekaligus
+        $key = 'login-phone:' . trim($data['phone']);
+        if (RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+
+            return back()->withErrors(['pin' => "Terlalu banyak PIN salah. Coba lagi dalam {$minutes} menit."])->onlyInput('phone');
+        }
+
         // PIN disimpan (ter-hash) di kolom password, jadi Auth bawaan Laravel bisa dipakai
         if (! Auth::attempt(['phone' => $data['phone'], 'password' => $data['pin']], $request->boolean('remember'))) {
+            RateLimiter::hit($key, self::LOGIN_LOCK_SECONDS);
+            if (RateLimiter::attempts($key) === self::LOGIN_MAX_FAILS) {
+                $this->notifyLockout($data['phone']);
+            }
+
             return back()->withErrors(['pin' => 'Nomor HP atau PIN salah.'])->onlyInput('phone');
         }
 
+        RateLimiter::clear($key);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    /** Beri tahu pemilik akun bahwa akunnya dikunci; gagal kirim email tidak boleh menggagalkan login */
+    private function notifyLockout(string $phone): void
+    {
+        $user = User::where('phone', trim($phone))->whereNotNull('email_verified_at')->first();
+        if (! $user) {
+            return;
+        }
+
+        try {
+            Mail::raw(
+                "Halo {$user->name},\n\nAda " . self::LOGIN_MAX_FAILS . " kali percobaan masuk dengan PIN salah ke akun Sakuria-mu, "
+                . 'jadi akunmu dikunci sementara selama ' . (self::LOGIN_LOCK_SECONDS / 60) . " menit.\n\n"
+                . "Jika itu bukan kamu, segera ganti PIN di halaman Saya atau lewat Lupa PIN:\n" . route('password.request'),
+                fn ($m) => $m->to($user->email)->subject('Percobaan masuk mencurigakan di akun Sakuria')
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function showRegister()
@@ -198,6 +237,7 @@ class AuthController extends Controller
             function (User $user, string $pin) {
                 $user->forceFill(['password' => $pin])->setRememberToken(null); // putus sesi "ingat saya" lama
                 $user->save();
+                RateLimiter::clear('login-phone:' . $user->phone); // pemilik asli tidak ikut terkunci
             }
         );
 
