@@ -49,7 +49,7 @@
     </div>
     @error('pin') <div class="error-text field" id="pin-error">{{ $message }}</div> @enderror
 
-    <p class="list-sub">Dengan mendaftar, kamu menyetujui <a href="{{ route('privacy') }}">Kebijakan Privasi</a> Sakuria.</p>
+    <p class="list-sub">Dengan mendaftar, kamu menyetujui <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a> dan <a href="{{ route('privacy') }}">Kebijakan Privasi</a> Sakuria.</p>
     <button type="submit" class="btn btn-block">Daftar</button>
 </form>
 

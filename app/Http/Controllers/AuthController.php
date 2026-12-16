@@ -9,6 +9,7 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,6 +57,52 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function showLock(Request $request)
+    {
+        // Sudah tidak terkunci (mis. tombol kembali), langsung ke Beranda
+        if (! $request->session()->get('pin_locked')) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.lock');
+    }
+
+    public function unlock(Request $request)
+    {
+        $data = $request->validate(['pin' => ['required', 'digits:6']], [
+            'pin.required' => 'PIN wajib diisi.',
+            'pin.digits'   => 'PIN harus 6 digit angka.',
+        ]);
+
+        // Kuota sama dengan login: layar kunci tidak boleh jadi jalan pintas menebak PIN
+        $user = $request->user();
+        $key = 'login-phone:' . $user->phone;
+        $locked = RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS);
+
+        if (! $locked && Hash::check($data['pin'], $user->password)) {
+            RateLimiter::clear($key);
+            $request->session()->forget('pin_locked');
+            $request->session()->put('pin_last_seen', now()->timestamp);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('dashboard'));
+        }
+
+        if (! $locked) {
+            RateLimiter::hit($key, self::LOGIN_LOCK_SECONDS);
+            if (! RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS)) {
+                return back()->withErrors(['pin' => 'PIN salah.']);
+            }
+            $this->notifyLockout($user->phone);
+        }
+
+        // Terlalu banyak salah: keluarkan sepenuhnya
+        $this->logout($request);
+        $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+
+        return redirect()->route('login')->withErrors(['pin' => "Terlalu banyak PIN salah. Coba lagi dalam {$minutes} menit."]);
     }
 
     /** Beri tahu pemilik akun bahwa akunnya dikunci; gagal kirim email tidak boleh menggagalkan login */

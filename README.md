@@ -26,10 +26,13 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - Ganti PIN, ganti email (wajib memasukkan PIN), dan **hapus akun** beserta seluruh datanya.
 - Data setiap pengguna terisolasi lewat global scope (`App\Models\Concerns\BelongsToUser`). Membuka data milik orang lain menghasilkan 404.
 - Batas percobaan per aksi: login, daftar, lupa PIN, dan lainnya masing-masing punya kuota sendiri.
+- **Kunci per nomor HP:** 5 kali PIN salah mengunci akun selama 15 menit, dari IP mana pun, dan pemilik akun mendapat email peringatan.
+- **Layar kunci PIN:** setelah 10 menit tidak dipakai, atau saat masuk lewat "Ingat saya", aplikasi meminta PIN lagi.
+- Header keamanan (CSP, anti-iframe, HSTS lewat HTTPS).
 - Ekspor CSV aman dari *formula injection*.
 
 **Tampilan**
-- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, dan Kebijakan Privasi (UU PDP No. 27/2022).
+- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
 - PWA: `manifest.webmanifest` beserta ikon 180/192/512.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
@@ -89,7 +92,7 @@ Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MyS
 | Batas unggah PHP | `upload_max_filesize = 6M` dan `post_max_size = 8M` untuk foto struk (maks. 5 MB) |
 | Penyimpanan | Folder `storage/app/private` (foto struk) harus persisten dan ikut dicadangkan |
 | Cadangan | Backup database secara berkala |
-| Kebijakan Privasi | Ganti `[isi email kontak]` di `resources/views/privacy.blade.php` dan tinjau isinya |
+| Halaman legal | Isi `CONTACT_EMAIL` di `.env`, lalu tinjau isi Kebijakan Privasi dan Syarat & Ketentuan |
 
 ## Struktur singkat
 

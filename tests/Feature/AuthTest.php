@@ -88,6 +88,48 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_idle_session_asks_for_pin_again(): void
+    {
+        $user = User::factory()->create(); // PIN 123456
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+
+        $this->travel(11)->minutes();
+        $this->get(route('reports.index'))->assertRedirect(route('lock'));
+        $this->post(route('transfers.store'), [])->assertRedirect(route('lock')); // POST pun tertahan
+        $this->get(route('lock'))->assertOk()->assertSee($user->name);
+
+        $this->post(route('lock.unlock'), ['pin' => '000000'])->assertSessionHasErrors('pin');
+        $this->get(route('dashboard'))->assertRedirect(route('lock'));
+
+        $this->post(route('lock.unlock'), ['pin' => '123456'])->assertRedirect(route('dashboard')); // kembali ke halaman terakhir yang dibuka
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_lock_screen_logs_out_after_too_many_wrong_pins(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->create();
+        $this->actingAs($user)->withSession(['pin_locked' => true]);
+
+        foreach (range(1, 4) as $_) {
+            $this->post(route('lock.unlock'), ['pin' => '000000'])->assertSessionHasErrors('pin');
+        }
+        $this->post(route('lock.unlock'), ['pin' => '000000'])->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // Kuota dipakai bersama login: PIN benar tetap ditolak selama terkunci
+        $this->post(route('login'), ['phone' => $user->phone, 'pin' => '123456'])->assertSessionHasErrors('pin');
+        $this->assertGuest();
+    }
+
+    public function test_terms_page_shows_contact_email(): void
+    {
+        config(['app.contact_email' => 'halo@sakuria.test']);
+        $this->get(route('terms'))->assertOk()->assertSee('halo@sakuria.test');
+        $this->get(route('privacy'))->assertOk()->assertSee('halo@sakuria.test');
+    }
+
     public function test_security_headers_are_sent(): void
     {
         $this->get(route('login'))

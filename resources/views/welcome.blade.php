@@ -72,6 +72,7 @@
 
     <footer class="landing-foot">
         <span>&copy; {{ date('Y') }} Sakuria</span>
+        <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
         <a href="{{ route('privacy') }}">Kebijakan Privasi</a>
     </footer>
 </div>

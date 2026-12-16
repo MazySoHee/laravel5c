@@ -133,7 +133,7 @@
     </li>
 </ul>
 
-<p class="auth-switch"><a href="{{ route('privacy') }}">Kebijakan Privasi</a></p>
+<p class="auth-switch"><a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a> · <a href="{{ route('privacy') }}">Kebijakan Privasi</a></p>
 
 <div class="danger-zone">
     <form action="{{ route('account.destroy') }}" method="POST" class="panel form-card"

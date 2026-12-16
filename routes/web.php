@@ -13,6 +13,7 @@ use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\SavingsGoalController;
 
 Route::view('/privasi', 'privacy')->name('privacy');
+Route::view('/syarat', 'terms')->name('terms');
 // Tamu melihat halaman depan, pengguna yang sudah masuk langsung ke Beranda
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : view('welcome'))->name('home');
 
@@ -32,8 +33,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-pin', [AuthController::class, 'resetPin'])->name('password.update')->middleware('throttle:5,1,password.update');
 });
 
-// Halaman yang wajib login
+// Layar kunci PIN dan keluar: wajib login, tapi tidak ikut terkunci
 Route::middleware('auth')->group(function () {
+    Route::get('/kunci', [AuthController::class, 'showLock'])->name('lock');
+    Route::post('/kunci', [AuthController::class, 'unlock'])->name('lock.unlock')->middleware('throttle:5,1,unlock');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+// Halaman yang wajib login
+Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('accounts', AccountController::class);
     Route::get('/transactions/{transaction}/struk', [TransactionController::class, 'receipt'])->name('transactions.receipt');
@@ -52,5 +60,4 @@ Route::middleware('auth')->group(function () {
     Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
     Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
