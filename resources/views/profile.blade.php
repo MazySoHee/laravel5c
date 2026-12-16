@@ -109,6 +109,16 @@
         </a>
     </li>
     <li>
+        <a href="{{ route('account.export') }}" class="list-item" download>
+            <span class="cat-icon" aria-hidden="true"><x-icon name="list" /></span>
+            <span class="list-body">
+                <span class="list-title">Unduh Semua Data Akun (JSON)</span>
+                <span class="list-sub">Akun, kategori, transaksi, transfer, target, dan profil</span>
+            </span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <a href="{{ route('transfers.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
             <span class="list-body"><span class="list-title">Riwayat Transfer</span></span>

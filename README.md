@@ -19,6 +19,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Laporan:** grafik ringkasan bulanan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
+- **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
 **Akun dan keamanan**
 - Daftar dan masuk dengan **nomor HP + PIN 6 digit**. PIN disimpan sebagai hash.
@@ -34,7 +35,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 **Tampilan**
 - Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
-- PWA: `manifest.webmanifest` beserta ikon 180/192/512.
+- PWA: `manifest.webmanifest` beserta ikon 180/192/512, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
 ## Teknologi

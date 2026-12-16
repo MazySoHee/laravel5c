@@ -123,6 +123,42 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_data_export_contains_only_own_data(): void
+    {
+        $bob = User::factory()->create();
+        $this->actingAs($bob);
+        Account::create(['name' => 'Rahasia Bob', 'type' => 'bank', 'balance' => 999]);
+
+        $alice = User::factory()->create(['name' => 'Alice']);
+        $alice->categories()->createMany(Category::DEFAULTS);
+        $this->actingAs($alice);
+        $account = Account::create(['name' => 'Dompet Alice', 'type' => 'cash', 'balance' => 50]);
+        Transaction::create([
+            'account_id' => $account->id, 'category_id' => Category::where('type', 'expense')->value('id'),
+            'type' => 'expense', 'amount' => 10, 'transaction_date' => now()->toDateString(), 'receipt_path' => 'receipts/x.jpg',
+        ]);
+
+        $json = $this->get(route('account.export'))->assertOk()->streamedContent();
+        $data = json_decode($json, true);
+
+        $this->assertSame('Alice', $data['profile']['name']);
+        $this->assertSame(['Dompet Alice'], array_column($data['accounts'], 'name'));
+        $this->assertCount(1, $data['transactions']);
+        $this->assertTrue($data['transactions'][0]['has_receipt']);
+        $this->assertStringNotContainsString('Rahasia Bob', $json);
+        $this->assertStringNotContainsString('receipts/', $json);
+        $this->assertStringNotContainsString('password', $json);
+    }
+
+    public function test_service_worker_and_offline_page_exist(): void
+    {
+        // File statis di public/, dilayani web server (bukan route Laravel)
+        $this->assertFileExists(public_path('sw.js'));
+        $this->assertStringContainsString('/offline.html', file_get_contents(public_path('sw.js')));
+        $this->assertFileExists(public_path('offline.html'));
+        $this->get(route('login'))->assertSee("register('/sw.js')", false);
+    }
+
     public function test_terms_page_shows_contact_email(): void
     {
         config(['app.contact_email' => 'halo@sakuria.test']);

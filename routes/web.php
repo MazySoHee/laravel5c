@@ -59,5 +59,6 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::post('/email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1,verification.send')->name('verification.send');
     Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
+    Route::get('/saya/ekspor-data', [AuthController::class, 'exportData'])->name('account.export')->middleware('throttle:3,1,account.export');
     Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');
 });

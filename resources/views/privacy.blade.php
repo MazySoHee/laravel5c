@@ -24,7 +24,8 @@
     <p>Data disimpan di server kami dan dikirim melalui koneksi terenkripsi (HTTPS). Percobaan masuk dibatasi untuk mencegah tebak-tebakan PIN.</p>
 
     <h2>Hakmu</h2>
-    <p>Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, kamu berhak melihat, memperbaiki, dan menghapus datamu.
+    <p>Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, kamu berhak melihat, memperbaiki, memindahkan, dan menghapus datamu.
+       Seluruh datamu bisa diunduh sebagai satu file melalui menu <strong>Saya → Unduh Semua Data Akun</strong>.
        Kamu bisa menghapus akun beserta seluruh datanya kapan saja melalui menu <strong>Saya → Hapus Akun</strong>.
        Data yang dihapus tidak bisa dikembalikan.</p>
 

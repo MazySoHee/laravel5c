@@ -295,6 +295,32 @@ class AuthController extends Controller
         return redirect()->route('login')->with('success', 'PIN baru tersimpan. Silakan masuk.');
     }
 
+    /** Hak portabilitas data (UU PDP): seluruh data akun dalam satu file JSON */
+    public function exportData(Request $request)
+    {
+        $user = $request->user();
+        // Filter eksplisit walau ada global scope BelongsToUser: file ini berisi seluruh data pengguna
+        $rows = fn (string $model) => $model::where('user_id', $user->id)->get()->map(fn ($m) => collect($m->toArray())->except(['user_id', 'receipt_path'])
+            ->when($m instanceof Transaction, fn ($c) => $c->put('has_receipt', (bool) $m->receipt_path)));
+
+        $data = [
+            'exported_at' => now()->toIso8601String(),
+            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'created_at']),
+            'accounts' => $rows(\App\Models\Account::class),
+            'categories' => $rows(Category::class),
+            'transactions' => $rows(Transaction::class),
+            'transfers' => $rows(\App\Models\Transfer::class),
+            'recurring_transactions' => $rows(\App\Models\RecurringTransaction::class),
+            'savings_goals' => $rows(\App\Models\SavingsGoal::class),
+        ];
+
+        return response()->streamDownload(
+            fn () => print(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            'sakuria-data-' . now()->format('Y-m-d') . '.json',
+            ['Content-Type' => 'application/json; charset=UTF-8']
+        );
+    }
+
     public function destroyAccount(Request $request)
     {
         $request->validate(
