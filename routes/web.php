@@ -12,6 +12,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\CryptoHoldingController;
+use App\Http\Controllers\SolanaSendController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
@@ -54,10 +55,13 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('accounts', AccountController::class);
     Route::get('/transactions/{transaction}/struk', [TransactionController::class, 'receipt'])->name('transactions.receipt');
+    Route::get('/transactions/crypto', [TransactionController::class, 'crypto'])->name('transactions.crypto');
     Route::get('/transactions/ekspor', [TransactionController::class, 'export'])->name('transactions.export');
     Route::resource('transactions', TransactionController::class)->except('show');
     Route::resource('categories', CategoryController::class)->except('show');
     Route::resource('goals', SavingsGoalController::class)->except('show');
+    Route::get('/crypto/koin/{coin}', [CryptoHoldingController::class, 'coin'])->name('crypto.coin');
+    Route::get('/crypto/harga/{coin}', [CryptoHoldingController::class, 'chart'])->name('crypto.chart')->middleware('throttle:60,1');
     Route::resource('crypto', CryptoHoldingController::class)->except('show')->parameters(['crypto' => 'crypto']);
     Route::post('/crypto/wallet', [WalletAddressController::class, 'store'])->name('wallets.store')->middleware('throttle:10,1,wallets.store');
     Route::delete('/crypto/wallet/{wallet}', [WalletAddressController::class, 'destroy'])->name('wallets.destroy');
@@ -69,6 +73,10 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::get('/kirim/baru', [UserTransferController::class, 'create'])->name('user-transfers.create');
     // Dibatasi: cek nomor HP membuka nama (disamarkan) pemiliknya
     Route::get('/kirim/penerima', [UserTransferController::class, 'lookup'])->name('user-transfers.lookup')->middleware('throttle:20,1,user-transfers.lookup');
+    // Kirim SOL sungguhan dari wallet pengguna (diverifikasi di blockchain sebelum dicatat)
+    Route::get('/kirim/sol', [SolanaSendController::class, 'create'])->name('solana-send.create');
+    Route::post('/kirim/sol/siapkan', [SolanaSendController::class, 'prepare'])->name('solana-send.prepare')->middleware('throttle:10,1,solana-send.prepare');
+    Route::post('/kirim/sol/konfirmasi', [SolanaSendController::class, 'confirm'])->name('solana-send.confirm')->middleware('throttle:60,1,solana-send.confirm');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
@@ -78,6 +86,7 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');
     Route::post('/saya/wallet', [WalletLoginController::class, 'link'])->name('wallet.link')->middleware('throttle:5,1,wallet.link');
     Route::delete('/saya/wallet', [WalletLoginController::class, 'unlink'])->name('wallet.unlink');
+    Route::put('/saya/wallet/terima', [SolanaSendController::class, 'toggleReceive'])->name('wallet.receive');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
     Route::get('/saya/ekspor-data', [AuthController::class, 'exportData'])->name('account.export')->middleware('throttle:3,1,account.export');
     Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');

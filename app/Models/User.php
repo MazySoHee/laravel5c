@@ -28,6 +28,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
+            'solana_receive' => 'boolean',
         ];
     }
 

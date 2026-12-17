@@ -97,7 +97,7 @@ class WalletLoginController extends Controller
 
     public function unlink(Request $request)
     {
-        $request->user()->forceFill(['solana_address' => null])->save();
+        $request->user()->forceFill(['solana_address' => null, 'solana_receive' => false])->save();
 
         return redirect()->route('profile')->with('success', 'Wallet dilepas. Masuk dengan wallet tidak bisa dipakai lagi.');
     }

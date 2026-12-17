@@ -31,6 +31,10 @@ return [
     // RPC publik gratis tapi dibatasi; untuk rilis isi SOLANA_RPC_URL dengan penyedia RPC sendiri
     'solana' => [
         'rpc_url' => env('SOLANA_RPC_URL') ?: 'https://api.mainnet-beta.solana.com', // ?: agar SOLANA_RPC_URL= kosong tetap pakai bawaan
+        // Jaringan untuk KIRIM SOL sungguhan. Bawaan devnet (SOL uji coba, tanpa nilai);
+        // ganti ke mainnet hanya setelah diuji: SOLANA_SEND_CLUSTER=mainnet + SOLANA_SEND_RPC_URL
+        'send_cluster' => env('SOLANA_SEND_CLUSTER') ?: 'devnet',
+        'send_rpc_url' => env('SOLANA_SEND_RPC_URL') ?: 'https://api.devnet.solana.com',
     ],
 
     'slack' => [

@@ -74,7 +74,7 @@ class WalletAddressTest extends TestCase
         $this->get(route('dashboard'))->assertSee('Rp 5.408.000');
 
         // Saldo di-cache: 3 halaman di atas hanya membaca blockchain sekali (2 panggilan RPC)
-        Http::assertSentCount(3); // 2 RPC + 1 CoinGecko
+        Http::assertSentCount(4); // 2 RPC + 1 harga CoinGecko + 1 daftar pasar
     }
 
     public function test_last_known_balance_is_used_when_rpc_fails(): void

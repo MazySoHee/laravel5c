@@ -33,7 +33,7 @@ class CryptoTest extends TestCase
         $this->get(route('dashboard'))->assertOk()->assertSee('Aset Crypto');
 
         // Harga di-cache: halaman kedua tidak memanggil CoinGecko lagi
-        Http::assertSentCount(1);
+        Http::assertSentCount(2); // 1 harga + 1 daftar pasar
     }
 
     public function test_last_known_price_is_used_when_coingecko_fails(): void

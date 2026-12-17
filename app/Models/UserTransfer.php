@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Kiriman Rupiah atau crypto antar pengguna. Tanpa BelongsToUser: data ini milik dua pihak. */
 class UserTransfer extends Model
 {
-    protected $fillable = ['sender_id', 'recipient_id', 'coin', 'amount', 'note'];
+    protected $fillable = ['sender_id', 'recipient_id', 'coin', 'amount', 'note', 'network', 'to_address', 'tx_signature'];
 
     protected $casts = ['amount' => 'decimal:10'];
 
@@ -20,6 +20,16 @@ class UserTransfer extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    /** Tautan ke Solana Explorer untuk kiriman on-chain; null untuk catatan */
+    public function explorerUrl(): ?string
+    {
+        if (! $this->tx_signature) {
+            return null;
+        }
+
+        return 'https://explorer.solana.com/tx/' . $this->tx_signature . ($this->network === 'mainnet' ? '' : '?cluster=' . $this->network);
     }
 
     /** Nama yang aman ditampilkan ke orang lain: kata pertama + inisial, mis. "Budi S." */

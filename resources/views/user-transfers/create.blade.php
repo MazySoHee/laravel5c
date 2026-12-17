@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kirim ke Pengguna')
+@section('title', 'Catat Kiriman')
 @section('back', route('user-transfers.index'))
 
 @section('content')
@@ -8,6 +8,8 @@
     $kind = old('kind', request('kind') === 'crypto' ? 'crypto' : 'rupiah');
     $qty = fn ($q) => rtrim(rtrim(number_format((float) $q, 8, ',', '.'), '0'), ',');
 @endphp
+
+<p class="page-sub" style="margin-bottom: 12px">Ini <strong>pencatatan</strong> di Sakuria: saldo dan aset tercatat berpindah, tapi tidak ada uang sungguhan yang dikirim. Untuk mengirim SOL sungguhan, pakai <a href="{{ route('solana-send.create') }}">Kirim SOL dari Wallet</a>.</p>
 
 <form action="{{ route('user-transfers.store') }}" method="POST" class="panel form-card">
     @csrf
@@ -82,6 +84,7 @@
     <button type="submit" class="btn btn-block"><x-icon name="arrow-left-right" size="18" /> Kirim Sekarang</button>
 </form>
 
+@include('partials.recipient-lookup')
 <script>
     (function () {
         var amount = document.getElementById('amount'), unit = document.getElementById('amount-unit');
@@ -97,20 +100,7 @@
         document.querySelectorAll('input[name="kind"]').forEach(function (el) { el.addEventListener('change', showKind); });
         showKind();
 
-        // Tampilkan nama penerima (disamarkan) begitu nomor HP lengkap
-        var phone = document.getElementById('phone'), hint = document.getElementById('phone-hint'), last = '';
-        function lookup() {
-            var v = phone.value.trim();
-            if (v === last || !/^08[0-9]{8,11}$/.test(v)) { if (v !== last) hint.textContent = ''; last = v; return; }
-            last = v;
-            fetch('{{ route('user-transfers.lookup') }}?phone=' + encodeURIComponent(v), { headers: { Accept: 'application/json' } })
-                .then(function (r) { return r.json(); })
-                .then(function (d) { if (phone.value.trim() === v) hint.textContent = d.name ? 'Penerima: ' + d.name : (d.message || ''); })
-                .catch(function () {});
-        }
-        phone.addEventListener('blur', lookup);
-        phone.addEventListener('input', function () { clearTimeout(phone._t); phone._t = setTimeout(lookup, 500); });
-        lookup();
+        sakuriaRecipientLookup(document.getElementById('phone'), document.getElementById('phone-hint'));
     })();
 </script>
 @endsection

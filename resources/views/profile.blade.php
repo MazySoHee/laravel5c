@@ -70,6 +70,21 @@
     @if ($user->solana_address)
         <p class="list-sub"><x-icon name="check-circle" size="16" /> Tertaut: {{ \Illuminate\Support\Str::limit($user->solana_address, 8, '') }}…{{ substr($user->solana_address, -4) }}</p>
         <p class="hint">Kamu bisa masuk dengan menandatangani pesan di wallet ini. PIN tetap dipakai untuk layar kunci dan konfirmasi.</p>
+
+        <form action="{{ route('wallet.receive') }}" method="POST" style="margin-top: 12px">
+            @csrf
+            @method('PUT')
+            <p class="hint">
+                <strong>Terima kiriman SOL: {{ $user->solana_receive ? 'aktif' : 'mati' }}.</strong>
+                {{ $user->solana_receive
+                    ? 'Pengguna lain bisa mengirim SOL ke wallet ini lewat nomor HP-mu, dan mereka akan melihat alamat wallet-mu.'
+                    : 'Kalau diaktifkan, pengguna lain bisa mengirim SOL ke wallet ini lewat nomor HP-mu. Alamat wallet-mu akan terlihat oleh pengirim.' }}
+            </p>
+            <button type="submit" class="btn btn-ghost btn-block" aria-pressed="{{ $user->solana_receive ? 'true' : 'false' }}">
+                {{ $user->solana_receive ? 'Matikan Terima Kiriman SOL' : 'Aktifkan Terima Kiriman SOL' }}
+            </button>
+        </form>
+
         <form action="{{ route('wallet.unlink') }}" method="POST" style="margin-top: 12px"
               onsubmit="return confirm('Lepas wallet ini? Kamu tidak bisa masuk dengan wallet lagi sampai menautkannya ulang.')">
             @csrf

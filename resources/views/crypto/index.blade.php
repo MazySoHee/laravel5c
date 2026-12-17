@@ -26,6 +26,50 @@
     </section>
 @endif
 
+{{-- Harga pasar koin yang dipegang; ketuk untuk chart lengkap --}}
+@if ($chartCoins->isNotEmpty())
+    @php
+        // Garis mini 7 hari (SVG dari server, tanpa JS)
+        $spark = function (array $v) {
+            if (count($v) < 2) return null;
+            $min = min($v); $span = (max($v) - $min) ?: 1; $n = count($v) - 1;
+            return collect($v)->map(fn ($p, $i) => ($i ? 'L' : 'M') . round($i / $n * 100, 2) . ' ' . round(30 - ($p - $min) / $span * 28, 2))->join('');
+        };
+    @endphp
+    <div class="section-head"><h2 class="section-title">Harga Pasar</h2><span class="list-sub">7 hari</span></div>
+    <ul class="panel list" aria-label="Harga pasar koin yang kamu punya">
+        @foreach ($chartCoins as $coin)
+            @php
+                $m = $markets[$coin] ?? null;
+                $p = $m['price'] ?? $prices['idr'][$coin] ?? null;
+                $chg = $m['change'] ?? null;
+                $path = $spark($m['spark'] ?? []);
+                $up = $chg === null || $chg >= 0;
+            @endphp
+            <li>
+                <a href="{{ route('crypto.coin', $coin) }}" class="list-item market-row"
+                   aria-label="{{ \App\Models\CryptoHolding::COINS[$coin][1] }}, {{ $p === null ? 'harga belum ada' : 'Rp ' . number_format($p, $p < 1000 ? 2 : 0, ',', '.') }}{{ $chg === null ? '' : ', ' . ($up ? 'naik ' : 'turun ') . number_format(abs($chg), 2, ',', '.') . ' persen dalam 7 hari' }}. Ketuk untuk chart">
+                    <x-coin-logo :coin="$coin" />
+                    <span class="list-body">
+                        <span class="list-title">{{ $sym($coin) }}</span>
+                        <span class="list-sub">{{ \App\Models\CryptoHolding::COINS[$coin][1] }}</span>
+                    </span>
+                    @if ($path)
+                        <svg class="spark {{ $up ? 'is-up' : 'is-down' }}" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="{{ $path }}" vector-effect="non-scaling-stroke"/></svg>
+                    @endif
+                    <span class="list-body market-price">
+                        <span class="amount">{{ $p === null ? '–' : 'Rp ' . number_format($p, $p < 1000 ? 2 : 0, ',', '.') }}</span>
+                        @if ($chg !== null)
+                            <span class="list-sub amount {{ $up ? 'is-income' : 'is-expense' }}">{{ $up ? '+' : '−' }}{{ number_format(abs($chg), 2, ',', '.') }}%</span>
+                        @endif
+                    </span>
+                </a>
+            </li>
+        @endforeach
+    </ul>
+    <p class="hint" style="margin-top: 6px">Harga dari CoinGecko. Ketuk koin untuk melihat chart lengkap.</p>
+@endif
+
 {{-- Wallet Solana: saldo dibaca dari blockchain --}}
 <div class="section-head"><h2 class="section-title">Wallet Solana</h2></div>
 @if ($wallets->isNotEmpty())

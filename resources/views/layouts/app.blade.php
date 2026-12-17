@@ -49,7 +49,7 @@
     @php
         $tabs = [
             ['dashboard', 'dashboard', 'home', 'Beranda'],
-            ['transactions.index', 'transactions.index', 'list', 'Riwayat'],
+            ['transactions.index', ['transactions.index', 'transactions.crypto'], 'list', 'Riwayat'],
             null, // tombol tambah di tengah
             ['accounts.index', ['accounts.*', 'transfers.*', 'crypto.*', 'user-transfers.*'], 'wallet', 'Akun'],
             ['profile', 'profile', 'user', 'Saya'],
