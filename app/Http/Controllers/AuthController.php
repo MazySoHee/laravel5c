@@ -314,6 +314,7 @@ class AuthController extends Controller
             'savings_goals' => $rows(\App\Models\SavingsGoal::class),
             'subscriptions' => $rows(\App\Models\Subscription::class),
             'crypto_holdings' => $rows(\App\Models\CryptoHolding::class),
+            'wallet_addresses' => $rows(\App\Models\WalletAddress::class),
         ];
 
         return response()->streamDownload(

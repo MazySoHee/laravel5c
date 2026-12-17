@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CryptoHolding;
+use App\Models\WalletAddress;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -11,12 +12,14 @@ class CryptoHoldingController extends Controller
     public function index()
     {
         $holdings = CryptoHolding::orderBy('id')->get();
-        $prices = $holdings->isEmpty() ? ['at' => null, 'idr' => []] : CryptoHolding::prices();
+        $wallets = WalletAddress::orderBy('id')->get();
+        $prices = $holdings->isEmpty() && $wallets->isEmpty() ? ['at' => null, 'idr' => []] : CryptoHolding::prices();
 
         return view('crypto.index', [
             'holdings' => $holdings,
+            'wallets'  => $wallets,
             'prices'   => $prices,
-            'total'    => $holdings->sum(fn ($h) => $h->value($prices) ?? 0),
+            'total'    => $holdings->sum(fn ($h) => $h->value($prices) ?? 0) + $wallets->sum(fn ($w) => $w->value($prices) ?? 0),
         ]);
     }
 

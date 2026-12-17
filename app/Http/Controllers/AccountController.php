@@ -14,10 +14,7 @@ class AccountController extends Controller
     public function index()
     {
         $accounts = Account::orderBy('id')->get();
-        $holdings = \App\Models\CryptoHolding::all();
-        $prices = $holdings->isEmpty() ? [] : \App\Models\CryptoHolding::prices();
-        $cryptoValue = $holdings->sum(fn ($h) => $h->value($prices) ?? 0);
-        $cryptoCount = $holdings->count();
+        ['count' => $cryptoCount, 'value' => $cryptoValue] = \App\Models\CryptoHolding::portfolio();
 
         return view('accounts.index', compact('accounts', 'cryptoValue', 'cryptoCount'));
     }

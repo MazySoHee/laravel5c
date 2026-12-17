@@ -61,6 +61,23 @@ class CryptoHolding extends Model
         });
     }
 
+    /**
+     * Total crypto pengguna: aset catatan manual + wallet Solana.
+     * ['count' => jumlah aset & wallet, 'value' => Rupiah]; harga hanya diambil bila ada isinya.
+     */
+    public static function portfolio(): array
+    {
+        $holdings = static::all();
+        $wallets = WalletAddress::all();
+        $count = $holdings->count() + $wallets->count();
+        $prices = $count ? static::prices() : ['at' => null, 'idr' => []];
+
+        return [
+            'count' => $count,
+            'value' => $holdings->sum(fn ($h) => $h->value($prices) ?? 0) + $wallets->sum(fn ($w) => $w->value($prices) ?? 0),
+        ];
+    }
+
     public function symbol(): string
     {
         return self::COINS[$this->coin][0] ?? strtoupper($this->coin);

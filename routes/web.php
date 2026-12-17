@@ -14,6 +14,7 @@ use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserTransferController;
+use App\Http\Controllers\WalletAddressController;
 
 Route::view('/privasi', 'privacy')->name('privacy');
 Route::view('/syarat', 'terms')->name('terms');
@@ -53,6 +54,8 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::resource('categories', CategoryController::class)->except('show');
     Route::resource('goals', SavingsGoalController::class)->except('show');
     Route::resource('crypto', CryptoHoldingController::class)->except('show')->parameters(['crypto' => 'crypto']);
+    Route::post('/crypto/wallet', [WalletAddressController::class, 'store'])->name('wallets.store')->middleware('throttle:10,1,wallets.store');
+    Route::delete('/crypto/wallet/{wallet}', [WalletAddressController::class, 'destroy'])->name('wallets.destroy');
     Route::resource('subscriptions', SubscriptionController::class)->except('show');
     Route::post('/goals/{goal}/setor', [SavingsGoalController::class, 'deposit'])->name('goals.deposit');
     Route::resource('recurring', RecurringTransactionController::class)->only(['index', 'create', 'store', 'destroy']);
