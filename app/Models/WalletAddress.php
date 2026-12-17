@@ -64,21 +64,29 @@ class WalletAddress extends Model
     /** Alamat Solana sah = base58 yang ter-decode tepat 32 byte (kunci publik ed25519) */
     public static function isValidSolanaAddress(string $address): bool
     {
+        return self::solanaPublicKey($address) !== null;
+    }
+
+    /** Kunci publik 32 byte dari alamat Solana (base58); null bila bukan alamat sah */
+    public static function solanaPublicKey(string $address): ?string
+    {
         $alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
         if (! preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/', $address)) {
-            return false;
+            return null;
         }
 
         $n = '0';
         foreach (str_split($address) as $char) {
             $n = bcadd(bcmul($n, '58'), (string) strpos($alphabet, $char));
         }
-        $bytes = strspn($address, '1'); // setiap '1' di depan = satu byte nol
-        for (; bccomp($n, '0') > 0; $bytes++) {
+        $bytes = '';
+        while (bccomp($n, '0') > 0) {
+            $bytes = chr((int) bcmod($n, '256')) . $bytes;
             $n = bcdiv($n, '256', 0);
         }
+        $bytes = str_repeat("\0", strspn($address, '1')) . $bytes; // setiap '1' di depan = satu byte nol
 
-        return $bytes === 32;
+        return strlen($bytes) === 32 ? $bytes : null;
     }
 
     /** @return array<string, string> [coin => jumlah] */

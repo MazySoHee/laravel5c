@@ -65,6 +65,45 @@
     <button type="submit" class="btn btn-block">Simpan PIN</button>
 </form>
 
+<section class="panel form-card" aria-labelledby="wallet-title">
+    <h2 class="label" id="wallet-title">Masuk dengan Wallet Solana</h2>
+    @if ($user->solana_address)
+        <p class="list-sub"><x-icon name="check-circle" size="16" /> Tertaut: {{ \Illuminate\Support\Str::limit($user->solana_address, 8, '') }}…{{ substr($user->solana_address, -4) }}</p>
+        <p class="hint">Kamu bisa masuk dengan menandatangani pesan di wallet ini. PIN tetap dipakai untuk layar kunci dan konfirmasi.</p>
+        <form action="{{ route('wallet.unlink') }}" method="POST" style="margin-top: 12px"
+              onsubmit="return confirm('Lepas wallet ini? Kamu tidak bisa masuk dengan wallet lagi sampai menautkannya ulang.')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-danger btn-block">Lepas Wallet</button>
+        </form>
+    @else
+        <p class="hint">Tautkan wallet (Phantom, Solflare, dan lainnya) agar bisa masuk tanpa mengetik nomor HP dan PIN. Kamu hanya menandatangani pesan: tidak ada transaksi, biaya, atau akses ke dana.</p>
+        <div class="field" style="margin-top: 12px">
+            <label class="label" for="wallet_pin">PIN saat ini</label>
+            <input class="input input-pin" type="password" id="wallet_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                   placeholder="••••••" autocomplete="current-password" aria-describedby="wallet-error">
+        </div>
+        <div class="error-text" id="wallet-error" role="alert"></div>
+        <button type="button" class="btn btn-ghost btn-block" id="wallet-link"><x-icon name="wallet" size="18" /> Tautkan Wallet</button>
+
+        @include('partials.solana-sign')
+        <script>
+            document.getElementById('wallet-link').addEventListener('click', async function () {
+                var btn = this, err = document.getElementById('wallet-error'), pin = document.getElementById('wallet_pin');
+                err.textContent = '';
+                if (!/^[0-9]{6}$/.test(pin.value)) { err.textContent = 'Masukkan PIN 6 digit untuk konfirmasi.'; pin.focus(); return; }
+                btn.disabled = true;
+                try {
+                    location.href = (await sakuriaSolana('link', '{{ route('wallet.link') }}', { pin: pin.value })).redirect;
+                } catch (e) {
+                    err.textContent = e.message;
+                    btn.disabled = false;
+                }
+            });
+        </script>
+    @endif
+</section>
+
 <ul class="panel list">
     <li>
         <a href="{{ route('categories.index') }}" class="list-item">

@@ -15,6 +15,7 @@ use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
+use App\Http\Controllers\WalletLoginController;
 
 Route::view('/privasi', 'privacy')->name('privacy');
 Route::view('/syarat', 'terms')->name('terms');
@@ -36,6 +37,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-pin/{token}', [AuthController::class, 'showResetPin'])->name('password.reset');
     Route::post('/reset-pin', [AuthController::class, 'resetPin'])->name('password.update')->middleware('throttle:5,1,password.update');
 });
+
+// Pesan untuk ditandatangani wallet: dipakai saat masuk (tamu) maupun menautkan (sudah login)
+Route::post('/wallet/tantangan', [WalletLoginController::class, 'challenge'])->name('wallet.challenge')->middleware('throttle:20,1,wallet.challenge');
+Route::post('/login/wallet', [WalletLoginController::class, 'login'])->name('wallet.login')->middleware(['guest', 'throttle:10,1,wallet.login']);
 
 // Layar kunci PIN dan keluar: wajib login, tapi tidak ikut terkunci
 Route::middleware('auth')->group(function () {
@@ -71,6 +76,8 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::get('/email/verifikasi/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware('signed')->name('verification.verify');
     Route::post('/email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1,verification.send')->name('verification.send');
     Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');
+    Route::post('/saya/wallet', [WalletLoginController::class, 'link'])->name('wallet.link')->middleware('throttle:5,1,wallet.link');
+    Route::delete('/saya/wallet', [WalletLoginController::class, 'unlink'])->name('wallet.unlink');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
     Route::get('/saya/ekspor-data', [AuthController::class, 'exportData'])->name('account.export')->middleware('throttle:3,1,account.export');
     Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');

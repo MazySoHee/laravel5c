@@ -305,7 +305,7 @@ class AuthController extends Controller
 
         $data = [
             'exported_at' => now()->toIso8601String(),
-            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'created_at']),
+            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'solana_address', 'created_at']),
             'accounts' => $rows(\App\Models\Account::class),
             'categories' => $rows(Category::class),
             'transactions' => $rows(Transaction::class),
