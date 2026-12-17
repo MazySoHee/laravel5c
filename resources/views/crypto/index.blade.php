@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Aset Crypto')
-@section('back', route('profile'))
+@section('back', route('accounts.index'))
 
 @section('content')
 @php

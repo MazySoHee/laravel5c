@@ -13,7 +13,20 @@
 <div class="pills">
     <a href="{{ route('accounts.create') }}" class="pill"><x-icon name="plus" size="18" /> Tambah Akun</a>
     <a href="{{ route('transfers.create') }}" class="pill"><x-icon name="repeat" size="18" /> Transfer</a>
+    <a href="{{ route('user-transfers.index') }}" class="pill"><x-icon name="arrow-left-right" size="18" /> Kirim ke Pengguna</a>
 </div>
+
+<a href="{{ route('crypto.index') }}" class="panel budget-alert" style="margin-top: 14px">
+    <x-icon name="trending-up" size="20" />
+    <span class="list-body">
+        <span class="list-title">Aset Crypto</span>
+        <span class="list-sub">{{ $cryptoCount ? "{$cryptoCount} aset · tidak termasuk total saldo" : 'Catat koin yang kamu punya' }}</span>
+    </span>
+    @if ($cryptoCount)
+        <span class="amount money">Rp {{ number_format($cryptoValue, 0, ',', '.') }}</span>
+    @endif
+    <x-icon name="chevron-right" size="18" />
+</a>
 
 <div class="section-head"><h2 class="section-title">Ketuk kartu untuk detail</h2></div>
 

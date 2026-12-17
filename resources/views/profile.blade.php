@@ -102,13 +102,6 @@
         </a>
     </li>
     <li>
-        <a href="{{ route('crypto.index') }}" class="list-item">
-            <span class="cat-icon" aria-hidden="true"><x-icon name="trending-up" /></span>
-            <span class="list-body"><span class="list-title">Aset Crypto</span></span>
-            <x-icon name="chevron-right" size="18" />
-        </a>
-    </li>
-    <li>
         <a href="{{ route('recurring.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
             <span class="list-body"><span class="list-title">Transaksi Berulang</span></span>

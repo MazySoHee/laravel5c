@@ -13,6 +13,7 @@ use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\UserTransferController;
 
 Route::view('/privasi', 'privacy')->name('privacy');
 Route::view('/syarat', 'terms')->name('terms');
@@ -56,6 +57,11 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::post('/goals/{goal}/setor', [SavingsGoalController::class, 'deposit'])->name('goals.deposit');
     Route::resource('recurring', RecurringTransactionController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::resource('transfers', TransferController::class)->only(['index', 'create', 'store', 'destroy']);
+    Route::get('/kirim', [UserTransferController::class, 'index'])->name('user-transfers.index');
+    Route::get('/kirim/baru', [UserTransferController::class, 'create'])->name('user-transfers.create');
+    // Dibatasi: cek nomor HP membuka nama (disamarkan) pemiliknya
+    Route::get('/kirim/penerima', [UserTransferController::class, 'lookup'])->name('user-transfers.lookup')->middleware('throttle:20,1,user-transfers.lookup');
+    Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');
