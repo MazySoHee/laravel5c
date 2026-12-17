@@ -18,7 +18,10 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Anggaran bulanan:** batas per kategori pengeluaran, dengan peringatan "hampir habis" (80%) dan "terlampaui".
 - **Laporan:** grafik ringkasan bulanan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
+- **Langganan:** Netflix, Spotify, iCloud, dan lainnya, dengan siklus bulanan atau tahunan. Tagihan dicatat otomatis sebagai pengeluaran saat jatuh tempo, email pengingat dikirim 3 hari sebelumnya, dan Beranda menampilkan tagihan minggu ini.
+- **Aset crypto:** catat jumlah koin (12 koin populer). Nilai Rupiah dihitung dari harga CoinGecko yang di-cache 5 menit, dan untung/rugi dihitung dari modal. Kalau CoinGecko gagal, aplikasi memakai harga terakhir. Aset crypto tidak memengaruhi saldo kartu.
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
+- **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
 **Akun dan keamanan**
 - Daftar dan masuk dengan **nomor HP + PIN 6 digit**. PIN disimpan sebagai hash.
@@ -26,12 +29,15 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - Ganti PIN, ganti email (wajib memasukkan PIN), dan **hapus akun** beserta seluruh datanya.
 - Data setiap pengguna terisolasi lewat global scope (`App\Models\Concerns\BelongsToUser`). Membuka data milik orang lain menghasilkan 404.
 - Batas percobaan per aksi: login, daftar, lupa PIN, dan lainnya masing-masing punya kuota sendiri.
+- **Kunci per nomor HP:** 5 kali PIN salah mengunci akun selama 15 menit, dari IP mana pun, dan pemilik akun mendapat email peringatan.
+- **Layar kunci PIN:** setelah 10 menit tidak dipakai, atau saat masuk lewat "Ingat saya", aplikasi meminta PIN lagi.
+- Header keamanan (CSP, anti-iframe, HSTS lewat HTTPS).
 - Ekspor CSV aman dari *formula injection*.
 
 **Tampilan**
-- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, dan Kebijakan Privasi (UU PDP No. 27/2022).
+- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
-- PWA: `manifest.webmanifest` beserta ikon 180/192/512.
+- PWA: `manifest.webmanifest` beserta ikon 180/192/512, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
 ## Teknologi
@@ -85,11 +91,12 @@ Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MyS
 |---|---|
 | `.env` produksi | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=error`, `SESSION_ENCRYPT=true`, `APP_URL` dengan HTTPS |
 | Pengiriman email | Isi `MAIL_*` dengan layanan SMTP (misalnya Brevo) agar verifikasi email dan reset PIN benar-benar terkirim |
-| Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang tercatat (`sakuria:recurring`, setiap hari pukul 00:10) |
+| Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang (`sakuria:recurring`, pukul 00:10) serta tagihan dan pengingat langganan (`sakuria:subscriptions`, pukul 07:00) berjalan |
+| Koneksi keluar | Server harus bisa menghubungi `https://api.coingecko.com` untuk harga crypto |
 | Batas unggah PHP | `upload_max_filesize = 6M` dan `post_max_size = 8M` untuk foto struk (maks. 5 MB) |
 | Penyimpanan | Folder `storage/app/private` (foto struk) harus persisten dan ikut dicadangkan |
 | Cadangan | Backup database secara berkala |
-| Kebijakan Privasi | Ganti `[isi email kontak]` di `resources/views/privacy.blade.php` dan tinjau isinya |
+| Halaman legal | Isi `CONTACT_EMAIL` di `.env`, lalu tinjau isi Kebijakan Privasi dan Syarat & Ketentuan |
 
 ## Struktur singkat
 
@@ -100,7 +107,7 @@ app/Models/             Account, Category, Transaction, Transfer, RecurringTrans
                         SavingsGoal, User (+ Concerns/BelongsToUser)
 resources/views/        Blade per fitur, errors/, layouts/, partials/pwa
 routes/web.php          Rute aplikasi
-routes/console.php      Perintah sakuria:recurring dan jadwalnya
+routes/console.php      Perintah sakuria:recurring, sakuria:subscriptions, dan jadwalnya
 public/css/style.css    Seluruh gaya, termasuk motif batik (variabel --batik)
 public/icons/           Logo dan ikon PWA
 tests/Feature/          Tes fitur

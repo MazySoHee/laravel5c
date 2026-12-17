@@ -5,15 +5,36 @@
 @section('content')
 @php $totalSaldo = $accounts->sum('balance'); @endphp
 
-<section class="panel summary" aria-label="Total saldo">
-    <div class="summary-label">Total saldo dari {{ $accounts->count() }} akun</div>
-    <div class="summary-value">{{ $totalSaldo < 0 ? '-' : '' }}Rp {{ number_format(abs($totalSaldo), 0, ',', '.') }}</div>
+<section class="hero" aria-label="Total saldo">
+    <div class="hero-label">Total saldo dari {{ $accounts->count() }} akun</div>
+    <div class="hero-value">{{ $totalSaldo < 0 ? '-' : '' }}Rp {{ number_format(abs($totalSaldo), 0, ',', '.') }}</div>
+
+    <nav class="hero-actions" aria-label="Aksi akun">
+        @foreach ([
+            [route('accounts.create'), 'plus', 'Tambah Akun'],
+            [route('transfers.create'), 'repeat', 'Transfer'],
+            [route('user-transfers.index'), 'arrow-left-right', 'Kirim ke Pengguna'],
+            [route('crypto.index'), 'trending-up', 'Crypto'],
+        ] as [$url, $icon, $label])
+            <a href="{{ $url }}" class="hero-action">
+                <span class="hero-action-icon" aria-hidden="true"><x-icon :name="$icon" size="24" /></span>
+                {{ $label }}
+            </a>
+        @endforeach
+    </nav>
 </section>
 
-<div class="pills">
-    <a href="{{ route('accounts.create') }}" class="pill"><x-icon name="plus" size="18" /> Tambah Akun</a>
-    <a href="{{ route('transfers.create') }}" class="pill"><x-icon name="repeat" size="18" /> Transfer</a>
-</div>
+<a href="{{ route('crypto.index') }}" class="panel budget-alert">
+    <x-icon name="trending-up" size="20" />
+    <span class="list-body">
+        <span class="list-title">Aset Crypto</span>
+        <span class="list-sub">{{ $cryptoCount ? "{$cryptoCount} aset · tidak termasuk total saldo" : 'Catat koin yang kamu punya' }}</span>
+    </span>
+    @if ($cryptoCount)
+        <span class="amount money">Rp {{ number_format($cryptoValue, 0, ',', '.') }}</span>
+    @endif
+    <x-icon name="chevron-right" size="18" />
+</a>
 
 <div class="section-head"><h2 class="section-title">Ketuk kartu untuk detail</h2></div>
 
