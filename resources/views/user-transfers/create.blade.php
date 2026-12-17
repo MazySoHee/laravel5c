@@ -78,7 +78,7 @@
         @error('pin') <div class="error-text" id="pin-error">{{ $message }}</div> @enderror
     </div>
 
-    <p class="list-sub">Kiriman langsung masuk ke penerima dan tidak bisa dibatalkan. Periksa nama penerima sebelum mengirim.</p>
+    <p class="hint">Kiriman langsung masuk ke penerima dan tidak bisa dibatalkan. Periksa nama penerima sebelum mengirim.</p>
     <button type="submit" class="btn btn-block"><x-icon name="arrow-left-right" size="18" /> Kirim Sekarang</button>
 </form>
 
