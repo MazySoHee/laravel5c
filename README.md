@@ -44,10 +44,13 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Layar kunci PIN:** setelah 10 menit tidak dipakai, atau saat masuk lewat "Ingat saya", aplikasi meminta PIN lagi.
 - Header keamanan (CSP, anti-iframe, HSTS lewat HTTPS).
 - Ekspor CSV aman dari *formula injection*.
+- **Pemantauan error bawaan:** error dicatat di log harian (`storage/logs/laravel-YYYY-MM-DD.log`) beserta ID pengguna dan nama rute, tanpa URL atau isi form. Bila `ERROR_ALERT_EMAIL` diisi, email peringatan dikirim maksimal sekali per jam untuk setiap error yang sama.
 
 **Tampilan**
 - Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
+- **Sembunyikan saldo:** tombol mata di Beranda mengganti semua nominal dengan `Rp ******` (pilihan diingat browser).
+- Menu **Saya** dikelompokkan (Keamanan, Keuangan, Data & Tampilan). Form email, PIN, dan wallet terlipat sampai dibuka, dan otomatis terbuka bila ada error.
 - PWA: `manifest.webmanifest` beserta ikon 180/192/512, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
@@ -56,7 +59,8 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - PHP 8.3+ dan Laravel 13
 - MySQL (dipakai di pengembangan) atau SQLite (dipakai saat tes)
 - Blade + CSS biasa (`public/css/style.css`), tanpa langkah build front-end
-- `paragonie/sodium_compat` untuk verifikasi tanda tangan ed25519 (masuk dengan wallet); transaksi Solana disusun langsung di PHP (`app/Support/Solana.php`), tanpa SDK JavaScript
+- `paragonie/sodium_compat` untuk verifikasi tanda tangan ed25519 (masuk dengan wallet); transaksi Solana (SOL, token SPL, memo) disusun langsung di PHP (`app/Support/Solana.php`), tanpa SDK JavaScript
+- `chillerlan/php-qrcode` untuk QR Solana Pay
 - PHPUnit untuk tes fitur
 
 ## Menjalankan secara lokal
@@ -89,19 +93,23 @@ Buka http://localhost:8000. Akun demo: **081234567890**, PIN **123456**.
 
 Email (verifikasi dan reset PIN) secara bawaan hanya ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`). Tautannya bisa disalin dari sana untuk mencoba alurnya.
 
-### Mencoba kirim SOL di devnet
+### Mencoba kirim crypto di devnet
 
 1. Di Phantom: **Settings → Developer Settings → Testnet Mode**, lalu pilih Solana Devnet.
 2. Tautkan wallet di menu **Saya**, lalu minta SOL uji coba untuk alamat itu di [faucet.solana.com](https://faucet.solana.com).
-3. Buka **Akun → Kirim ke Pengguna → Kirim SOL dari Wallet**. Saldo devnet tampil di atas form.
+3. Buka **Akun → Kirim ke Pengguna → Kirim Crypto dari Wallet**. Saldo devnet tampil di atas form.
+4. Untuk USDC devnet, minta token uji coba di [faucet.circle.com](https://faucet.circle.com) (pilih Solana Devnet).
+5. Untuk mencoba **Minta Bayar**, buka **Akun → Kirim ke Pengguna → Minta Bayar (QR Solana Pay)**, lalu scan QR-nya dari wallet lain.
 
 Pengaturan di `.env`:
 
 | Variabel | Bawaan | Kegunaan |
 |---|---|---|
 | `SOLANA_RPC_URL` | RPC publik mainnet | Membaca saldo dan transaksi wallet yang dipantau |
-| `SOLANA_SEND_CLUSTER` | `devnet` | Jaringan untuk kirim SOL. Ganti ke `mainnet` hanya setelah diuji |
-| `SOLANA_SEND_RPC_URL` | RPC publik devnet | RPC untuk kirim SOL |
+| `SOLANA_SEND_CLUSTER` | `devnet` | Jaringan untuk kirim crypto dan minta bayar. Ganti ke `mainnet` hanya setelah diuji |
+| `SOLANA_SEND_RPC_URL` | RPC publik devnet | RPC untuk kirim crypto dan mengecek pembayaran QR |
+| `ERROR_ALERT_EMAIL` | kosong | Alamat penerima email peringatan error (kosong = hanya dicatat di log) |
+| `LOG_STACK` | `daily` | Log dipecah per hari |
 
 ## Tes
 
@@ -120,11 +128,12 @@ Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MyS
 | Cron scheduler | `* * * * * php artisan schedule:run` agar transaksi berulang (`sakuria:recurring`, pukul 00:10) serta tagihan dan pengingat langganan (`sakuria:subscriptions`, pukul 07:00) berjalan |
 | Koneksi keluar | Server harus bisa menghubungi `https://api.coingecko.com` (harga dan chart) serta RPC Solana |
 | RPC Solana sendiri | RPC publik dibatasi ketat. Untuk banyak pengguna, isi `SOLANA_RPC_URL` dan `SOLANA_SEND_RPC_URL` dengan RPC berbayar (misalnya Helius atau QuickNode) |
-| Kirim SOL di mainnet | Uji dulu di devnet dengan wallet sungguhan. Mengirim aset nyata untuk orang lain bisa menyentuh aturan OJK/Bappebti, jadi pastikan Sakuria tetap non-custodial |
+| Kirim crypto di mainnet | Uji dulu di devnet dengan wallet sungguhan. Mengirim aset nyata untuk orang lain bisa menyentuh aturan OJK/Bappebti, jadi pastikan Sakuria tetap non-custodial |
 | Batas CoinGecko | Versi gratis cepat kena batas permintaan. Data sudah di-cache, tetapi untuk banyak pengguna sebaiknya pakai API key CoinGecko |
 | Batas unggah PHP | `upload_max_filesize = 6M` dan `post_max_size = 8M` untuk foto struk (maks. 5 MB) |
 | Penyimpanan | Folder `storage/app/private` (foto struk) harus persisten dan ikut dicadangkan |
 | Cadangan | Backup database secara berkala |
+| Pemantauan error | Isi `ERROR_ALERT_EMAIL` dan pastikan `MAIL_*` sudah benar agar error di produksi langsung diketahui |
 | Halaman legal | Isi `CONTACT_EMAIL` di `.env`, lalu tinjau isi Kebijakan Privasi dan Syarat & Ketentuan |
 
 ## Struktur singkat
@@ -132,11 +141,12 @@ Tes memakai SQLite in-memory. Perhatikan bahwa database pengembangan memakai MyS
 ```
 app/Http/Controllers/   Auth, Dashboard, Account, Transaction, Category, Transfer,
                         Budget, Report, RecurringTransaction, SavingsGoal, Subscription,
-                        CryptoHolding, UserTransfer, WalletAddress, WalletLogin, SolanaSend
+                        CryptoHolding, UserTransfer, WalletAddress, WalletLogin, SolanaSend,
+                        PaymentRequest
 app/Models/             Account, Category, Transaction, Transfer, RecurringTransaction,
                         SavingsGoal, Subscription, CryptoHolding, UserTransfer,
-                        WalletAddress, WalletMovement, User (+ Concerns/BelongsToUser)
-app/Support/Solana.php  base58, penyusun transaksi transfer SOL, dan klien JSON-RPC
+                        WalletAddress, WalletMovement, PaymentRequest, User (+ Concerns/BelongsToUser)
+app/Support/Solana.php  base58, alamat token (ATA), penyusun transaksi SOL/SPL/memo, dan klien JSON-RPC
 resources/views/        Blade per fitur, errors/, layouts/, partials/ (pwa, wallet)
 routes/web.php          Rute aplikasi
 routes/console.php      Perintah sakuria:recurring, sakuria:subscriptions, dan jadwalnya
