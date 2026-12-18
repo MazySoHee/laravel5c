@@ -21,7 +21,7 @@
 {{-- Lupa PIN hanya untuk tamu, jadi pengguna harus keluar dulu --}}
 <form action="{{ route('logout') }}" method="POST" class="auth-form">
     @csrf
-    <p class="list-sub">Lupa PIN atau bukan kamu? Keluar, lalu pilih "Lupa PIN?" di halaman masuk.</p>
+    <p class="hint">Lupa PIN atau bukan kamu? Keluar, lalu pilih "Lupa PIN?" di halaman masuk.</p>
     <button type="submit" class="btn btn-ghost btn-block">Keluar</button>
 </form>
 @endsection

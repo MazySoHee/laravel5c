@@ -13,16 +13,29 @@
     </div>
 </section>
 
-<form action="{{ route('email.update') }}" method="POST" class="panel form-card">
+@php
+    $emailState = ! $user->email ? 'Belum diisi' : ($user->hasVerifiedEmail() ? 'Terverifikasi' : 'Belum diverifikasi');
+    $openEmail = $errors->hasAny(['email', 'email_pin']);
+    $openPin = $errors->hasAny(['current_pin', 'pin', 'pin_confirmation']);
+@endphp
+
+<div class="section-head"><h2 class="section-title">Keamanan</h2></div>
+<div class="panel list">
+<details class="menu-details" @if ($openEmail || ! $user->email) open @endif>
+    <summary class="list-item">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="mail" /></span>
+        <span class="list-body"><span class="list-title">Email untuk lupa PIN</span><span class="list-sub">{{ $user->email ? $user->email.' · '.$emailState : $emailState }}</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <div class="menu-body">
+
+<form action="{{ route('email.update') }}" method="POST">
     @csrf
     @method('PUT')
-    <h2 class="label">Email untuk lupa PIN</h2>
     @if (! $user->email)
-        <p class="list-sub">Kamu belum punya email. Tanpa email, PIN yang terlupa tidak bisa dipulihkan.</p>
-    @elseif ($user->hasVerifiedEmail())
-        <p class="list-sub"><x-icon name="check-circle" size="16" /> Terverifikasi</p>
-    @else
-        <p class="list-sub">Belum diverifikasi. Buka tautan di email agar email ini bisa dipakai saat lupa PIN.</p>
+        <p class="hint menu-note">Kamu belum punya email. Tanpa email, PIN yang terlupa tidak bisa dipulihkan.</p>
+    @elseif (! $user->hasVerifiedEmail())
+        <p class="hint menu-note">Belum diverifikasi. Buka tautan di email agar email ini bisa dipakai saat lupa PIN.</p>
     @endif
     <div class="field">
         <label class="label" for="email">Email</label>
@@ -42,16 +55,24 @@
 </form>
 
 @if ($user->email && ! $user->hasVerifiedEmail())
-    <form action="{{ route('verification.send') }}" method="POST">
+    <form action="{{ route('verification.send') }}" method="POST" style="margin-top: 10px">
         @csrf
         <button type="submit" class="btn btn-ghost btn-block">Kirim ulang email verifikasi</button>
     </form>
 @endif
+    </div>
+</details>
 
-<form action="{{ route('pin.update') }}" method="POST" class="panel form-card">
+<details class="menu-details" @if ($openPin) open @endif>
+    <summary class="list-item">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="lock" /></span>
+        <span class="list-body"><span class="list-title">Ganti PIN</span><span class="list-sub">PIN 6 digit untuk masuk dan konfirmasi</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <div class="menu-body">
+<form action="{{ route('pin.update') }}" method="POST">
     @csrf
     @method('PUT')
-    <h2 class="label">Ganti PIN</h2>
     @foreach (['current_pin' => 'PIN lama', 'pin' => 'PIN baru', 'pin_confirmation' => 'Ulangi PIN baru'] as $field => $label)
         <div class="field">
             <label class="label" for="{{ $field }}">{{ $label }}</label>
@@ -64,12 +85,19 @@
     @endforeach
     <button type="submit" class="btn btn-block">Simpan PIN</button>
 </form>
+    </div>
+</details>
 
-<section class="panel form-card" aria-labelledby="wallet-title">
-    <h2 class="label" id="wallet-title">Masuk dengan Wallet Solana</h2>
+<details class="menu-details">
+    <summary class="list-item">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="wallet" /></span>
+        <span class="list-body"><span class="list-title">Masuk dengan Wallet Solana</span>
+            <span class="list-sub">{{ $user->solana_address ? 'Tertaut: '.\Illuminate\Support\Str::limit($user->solana_address, 8, '').'…'.substr($user->solana_address, -4) : 'Belum ditautkan' }}</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <div class="menu-body">
     @if ($user->solana_address)
-        <p class="list-sub"><x-icon name="check-circle" size="16" /> Tertaut: {{ \Illuminate\Support\Str::limit($user->solana_address, 8, '') }}…{{ substr($user->solana_address, -4) }}</p>
-        <p class="hint">Kamu bisa masuk dengan menandatangani pesan di wallet ini. PIN tetap dipakai untuk layar kunci dan konfirmasi.</p>
+        <p class="hint menu-note">Kamu bisa masuk dengan menandatangani pesan di wallet ini. PIN tetap dipakai untuk layar kunci dan konfirmasi.</p>
 
         <form action="{{ route('wallet.receive') }}" method="POST" style="margin-top: 12px">
             @csrf
@@ -92,7 +120,7 @@
             <button type="submit" class="btn btn-danger btn-block">Lepas Wallet</button>
         </form>
     @else
-        <p class="hint">Tautkan wallet (Phantom, Solflare, dan lainnya) agar bisa masuk tanpa mengetik nomor HP dan PIN. Kamu hanya menandatangani pesan: tidak ada transaksi, biaya, atau akses ke dana.</p>
+        <p class="hint menu-note">Tautkan wallet (Phantom, Solflare, dan lainnya) agar bisa masuk tanpa mengetik nomor HP dan PIN. Kamu hanya menandatangani pesan: tidak ada transaksi, biaya, atau akses ke dana.</p>
         <div class="field" style="margin-top: 12px">
             <label class="label" for="wallet_pin">PIN saat ini</label>
             <input class="input input-pin" type="password" id="wallet_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
@@ -117,8 +145,11 @@
             });
         </script>
     @endif
-</section>
+    </div>
+</details>
+</div>
 
+<div class="section-head"><h2 class="section-title">Keuangan</h2></div>
 <ul class="panel list">
     <li>
         <a href="{{ route('categories.index') }}" class="list-item">
@@ -129,7 +160,7 @@
     </li>
     <li>
         <a href="{{ route('budgets.index') }}" class="list-item">
-            <span class="cat-icon" aria-hidden="true"><x-icon name="target" /></span>
+            <span class="cat-icon" aria-hidden="true"><x-icon name="banknote" /></span>
             <span class="list-body"><span class="list-title">Anggaran</span></span>
             <x-icon name="chevron-right" size="18" />
         </a>
@@ -157,32 +188,36 @@
     </li>
     <li>
         <a href="{{ route('recurring.index') }}" class="list-item">
-            <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
+            <span class="cat-icon" aria-hidden="true"><x-icon name="arrow-down-circle" /></span>
             <span class="list-body"><span class="list-title">Transaksi Berulang</span></span>
             <x-icon name="chevron-right" size="18" />
         </a>
     </li>
     <li>
+        <a href="{{ route('transfers.index') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="arrow-left-right" /></span>
+            <span class="list-body"><span class="list-title">Riwayat Transfer</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+</ul>
+
+<div class="section-head"><h2 class="section-title">Data &amp; Tampilan</h2></div>
+<ul class="panel list">
+    <li>
         <a href="{{ route('transactions.export') }}" class="list-item" download>
-            <span class="cat-icon" aria-hidden="true"><x-icon name="list" /></span>
+            <span class="cat-icon" aria-hidden="true"><x-icon name="download" /></span>
             <span class="list-body"><span class="list-title">Unduh Semua Transaksi (CSV)</span></span>
             <x-icon name="chevron-right" size="18" />
         </a>
     </li>
     <li>
         <a href="{{ route('account.export') }}" class="list-item" download>
-            <span class="cat-icon" aria-hidden="true"><x-icon name="list" /></span>
+            <span class="cat-icon" aria-hidden="true"><x-icon name="download" /></span>
             <span class="list-body">
                 <span class="list-title">Unduh Semua Data Akun (JSON)</span>
                 <span class="list-sub">Akun, transaksi, transfer, target, langganan, crypto, dan profil</span>
             </span>
-            <x-icon name="chevron-right" size="18" />
-        </a>
-    </li>
-    <li>
-        <a href="{{ route('transfers.index') }}" class="list-item">
-            <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
-            <span class="list-body"><span class="list-title">Riwayat Transfer</span></span>
             <x-icon name="chevron-right" size="18" />
         </a>
     </li>
@@ -193,6 +228,9 @@
             <span class="list-sub" id="theme-state">Mati</span>
         </button>
     </li>
+</ul>
+
+<ul class="panel list" style="margin-top: 16px">
     <li>
         <form action="{{ route('logout') }}" method="POST" style="margin:0">
             @csrf
@@ -206,13 +244,17 @@
 
 <p class="auth-switch"><a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a> · <a href="{{ route('privacy') }}">Kebijakan Privasi</a></p>
 
-<div class="danger-zone">
-    <form action="{{ route('account.destroy') }}" method="POST" class="panel form-card"
+<details class="panel menu-details danger-zone" @if ($errors->has('delete_pin')) open @endif>
+    <summary class="list-item is-danger">
+        <span class="cat-icon expense" aria-hidden="true"><x-icon name="trash" /></span>
+        <span class="list-body"><span class="list-title">Hapus Akun</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <form action="{{ route('account.destroy') }}" method="POST" class="menu-body"
           onsubmit="return confirm('Hapus akun beserta SEMUA data keuanganmu? Ini tidak bisa dibatalkan.')">
         @csrf
         @method('DELETE')
-        <h2 class="label">Hapus Akun</h2>
-        <p class="list-sub">Semua akun, transaksi, kategori, dan transfer milikmu akan dihapus permanen.</p>
+        <p class="hint menu-note">Semua akun, transaksi, kategori, dan transfer milikmu akan dihapus permanen.</p>
         <div class="field">
             <label class="label" for="delete_pin">Masukkan PIN untuk konfirmasi</label>
             <input class="input input-pin @error('delete_pin') is-invalid @enderror" type="password" name="delete_pin" id="delete_pin"
@@ -222,7 +264,7 @@
         </div>
         <button type="submit" class="btn btn-danger btn-block"><x-icon name="trash" size="18" /> Hapus Akun Saya</button>
     </form>
-</div>
+</details>
 
 <script>
     (function () {

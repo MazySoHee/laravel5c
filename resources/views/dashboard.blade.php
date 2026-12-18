@@ -14,7 +14,8 @@
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
         <div class="head-actions">
             <button type="button" class="hero-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
-                <x-icon name="eye" size="20" />
+                <x-icon name="eye" size="20" data-eye="show" />
+                <x-icon name="eye-off" size="20" data-eye="hide" hidden />
             </button>
             <a href="{{ route('profile') }}" class="hero-btn" aria-label="Profil"><x-icon name="user" size="20" /></a>
         </div>
@@ -135,7 +136,7 @@
         <x-icon name="repeat" size="20" />
         <span class="list-body">
             <span class="list-title">{{ $upcomingSubs->count() }} langganan ditagih minggu ini</span>
-            <span class="list-sub money">{{ $upcomingSubs->pluck('name')->join(', ') }} · total {{ $rp($upcomingSubs->sum('amount')) }}</span>
+            <span class="list-sub">{{ $upcomingSubs->pluck('name')->join(', ') }} · total <span class="money">{{ $rp($upcomingSubs->sum('amount')) }}</span></span>
         </span>
         <x-icon name="chevron-right" size="18" />
     </a>
@@ -197,7 +198,14 @@
         var btn = document.getElementById('money-toggle');
         var root = document.querySelector('.app-main');
         function apply(hidden) {
-            root.classList.toggle('is-hidden-money', hidden);
+            // Nominal asli disimpan di data-real, diganti bintang saat disembunyikan
+            root.querySelectorAll('.money').forEach(function (el) {
+                if (el.dataset.real === undefined) el.dataset.real = el.textContent;
+                el.textContent = hidden ? 'Rp ******' : el.dataset.real;
+            });
+            // SVG tidak punya properti .hidden, jadi pakai atribut
+            btn.querySelector('[data-eye="show"]').toggleAttribute('hidden', hidden);
+            btn.querySelector('[data-eye="hide"]').toggleAttribute('hidden', !hidden);
             btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
             btn.setAttribute('aria-label', hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo');
         }

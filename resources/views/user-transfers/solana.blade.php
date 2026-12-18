@@ -83,7 +83,7 @@
             <div class="error-text" id="note-error"></div>
             <label class="check" style="margin-top: 8px">
                 <input type="checkbox" name="onchain" id="onchain" value="1">
-                Tulis juga di blockchain (memo). <strong>Publik dan permanen</strong>, siapa pun bisa membacanya di Explorer.
+                <span>Tulis juga di blockchain (memo). <strong>Publik dan permanen</strong>, siapa pun bisa membacanya di Explorer.</span>
             </label>
         </div>
 
