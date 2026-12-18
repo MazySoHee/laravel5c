@@ -294,4 +294,21 @@ class SolanaSendTest extends TestCase
         $this->accounts[Solana::associatedTokenAddress(self::A, self::USDC)] = $this->tokenAccount('2500000');
         $this->get(route('solana-send.create'))->assertOk()->assertSee('2 SOL')->assertSee('2,5 USDC')->assertSee('coin_usd-coin', false);
     }
+
+    public function test_note_is_written_on_chain_only_when_asked(): void
+    {
+        $tx = fn (array $f) => base64_decode($this->prepare($f)->assertOk()->json('transaction'));
+
+        $this->assertSame(Solana::transferTransaction(self::A, self::B, '500000000', self::HASH), $tx(['note' => 'rahasia']));
+        $this->assertSame(Solana::transferTransaction(self::A, self::B, '500000000', self::HASH, 'patungan'), $tx(['note' => 'patungan', 'onchain' => true]));
+        $this->assertStringContainsString('patungan', $tx(['note' => 'patungan', 'onchain' => true]));
+        // Emoji hanya boleh di catatan Sakuria, tidak di blockchain (terlalu mahal compute unit)
+        $this->prepare(['note' => 'patungan 🍜', 'onchain' => true])->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->assertNotNull($tx(['note' => 'patungan 🍜']));
+        $this->assertSame(Solana::transferTransaction(self::A, self::B, '500000000', self::HASH), $tx(['note' => '', 'onchain' => true])); // tanpa teks: tanpa memo
+
+        $this->accounts[Solana::associatedTokenAddress(self::A, self::USDC)] = $this->tokenAccount('5000000');
+        $this->assertSame(Solana::tokenTransferTransaction(self::A, self::B, self::USDC, '1000000', 6, self::HASH, 'kopi'),
+            $tx(['coin' => 'usd-coin', 'amount' => '1', 'note' => 'kopi', 'onchain' => true]));
+    }
 }

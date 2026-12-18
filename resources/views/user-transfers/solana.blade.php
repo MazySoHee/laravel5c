@@ -78,8 +78,13 @@
         </div>
 
         <div class="field">
-            <label class="label" for="note">Catatan <span class="label-opt">(opsional, hanya di Sakuria)</span></label>
-            <input class="input" type="text" name="note" id="note" maxlength="100" placeholder="Contoh: bayar patungan">
+            <label class="label" for="note">Catatan <span class="label-opt">(opsional)</span></label>
+            <input class="input" type="text" name="note" id="note" maxlength="100" placeholder="Contoh: bayar patungan" aria-describedby="note-error">
+            <div class="error-text" id="note-error"></div>
+            <label class="check" style="margin-top: 8px">
+                <input type="checkbox" name="onchain" id="onchain" value="1">
+                Tulis juga di blockchain (memo). <strong>Publik dan permanen</strong>, siapa pun bisa membacanya di Explorer.
+            </label>
         </div>
 
         <fieldset class="field" style="border: 0; padding: 0; margin: 0 0 16px">
@@ -148,7 +153,7 @@
                 try {
                     var result = await sakuriaSendSol(wallets[picked.value], {
                         coin: form.coin.value, mode: form.mode.value, phone: form.phone.value.trim(), address: form.address.value.trim(),
-                        amount: form.amount.value, note: form.note.value
+                        amount: form.amount.value, note: form.note.value, onchain: form.onchain.checked
                     }, function (text, explorer) {
                         status.textContent = text + ' ';
                         if (explorer) {
@@ -160,7 +165,7 @@
                     location.href = result.redirect;
                 } catch (err) {
                     var fields = err.fields || {}, shown = false;
-                    ['phone', 'address', 'amount'].forEach(function (f) {
+                    ['phone', 'address', 'amount', 'note'].forEach(function (f) {
                         if (fields[f]) { document.getElementById(f + '-error').textContent = fields[f][0]; shown = true; }
                     });
                     if (!shown) document.getElementById('wallet-error').textContent = err.message;

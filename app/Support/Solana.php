@@ -67,8 +67,9 @@ class Solana
     /**
      * Transaksi transfer SOL belum bertanda tangan: slot tanda tangan pengirim diisi nol,
      * ditandatangani & dikirim oleh wallet pengguna. Format pesan legacy Solana.
+     * $memo (opsional) ditulis lewat Memo Program, ditandatangani pengirim.
      */
-    public static function transferTransaction(string $from, string $to, string $lamports, string $blockhash): string
+    public static function transferTransaction(string $from, string $to, string $lamports, string $blockhash, ?string $memo = null): string
     {
         $fromKey = self::publicKey($from);
         $toKey = self::publicKey($to);
@@ -83,17 +84,21 @@ class Solana
         // Instruksi System Program "Transfer": u32 LE 2 + u64 LE lamport
         $data = pack('V', 2) . self::u64le($lamports);
 
-        $message = chr(1) . chr(0) . chr(1)                         // header: 1 penanda tangan, 0 signed read-only, 1 unsigned read-only
-            . chr(3) . $fromKey . $toKey . str_repeat("\0", 32)     // akun: pengirim, penerima, System Program (11111…)
+        $memoKey = $memo === null ? '' : self::publicKey(self::MEMO_PROGRAM);
+        $message = chr(1) . chr(0) . chr($memo === null ? 1 : 2)    // header: 1 penanda tangan, 0 signed read-only, sisanya unsigned read-only
+            . chr($memo === null ? 3 : 4) . $fromKey . $toKey . str_repeat("\0", 32) . $memoKey // akun: pengirim, penerima, System Program (11111…), [Memo]
             . $hash                                                  // recent blockhash
-            . chr(1)                                                 // 1 instruksi
-            . chr(2) . chr(2) . chr(0) . chr(1) . chr(strlen($data)) . $data; // program #2, akun [0,1], data
+            . chr($memo === null ? 1 : 2)                            // jumlah instruksi
+            . chr(2) . chr(2) . chr(0) . chr(1) . chr(strlen($data)) . $data // program #2, akun [0,1], data
+            . ($memo === null ? '' : chr(3) . chr(1) . chr(0) . self::shortVec(strlen($memo)) . $memo); // Memo (#3), ditandatangani akun #0
 
         return chr(1) . str_repeat("\0", 64) . $message;            // 1 slot tanda tangan, masih kosong
     }
 
     public const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
     public const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+    /** Memo Program v2: teks UTF-8 yang tersimpan permanen di transaksi */
+    public const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 
     /** Token SPL yang bisa dikirim per jaringan: id koin => [mint, desimal]. USDT tidak punya mint resmi di devnet. */
     public const SEND_TOKENS = [
@@ -144,7 +149,7 @@ class Solana
      * Transaksi kirim token SPL belum bertanda tangan: buat ATA penerima bila belum ada (idempotent,
      * dibayar pengirim) lalu TransferChecked dari ATA pengirim. Format pesan legacy.
      */
-    public static function tokenTransferTransaction(string $from, string $to, string $mint, string $amount, int $decimals, string $blockhash): string
+    public static function tokenTransferTransaction(string $from, string $to, string $mint, string $amount, int $decimals, string $blockhash, ?string $memo = null): string
     {
         $fromKey = self::publicKey($from);
         $toKey = self::publicKey($to);
@@ -161,15 +166,17 @@ class Solana
             . self::publicKey(self::associatedTokenAddress($from, $mint))  // 1 ATA pengirim (writable)
             . self::publicKey(self::associatedTokenAddress($to, $mint))    // 2 ATA penerima (writable)
             . $toKey . $mintKey . str_repeat("\0", 32)                     // 3 penerima, 4 mint, 5 System Program
-            . self::publicKey(self::TOKEN_PROGRAM) . self::publicKey(self::ATA_PROGRAM); // 6, 7
+            . self::publicKey(self::TOKEN_PROGRAM) . self::publicKey(self::ATA_PROGRAM) // 6, 7
+            . ($memo === null ? '' : self::publicKey(self::MEMO_PROGRAM));  // 8 (bila ada memo)
 
         $transfer = chr(12) . self::u64le($amount) . chr($decimals);       // Token Program "TransferChecked"
-        $message = chr(1) . chr(0) . chr(5)                                // 1 penanda tangan, 5 akun read-only (3–7)
-            . chr(8) . $keys
+        $message = chr(1) . chr(0) . chr($memo === null ? 5 : 6)           // 1 penanda tangan, akun read-only: 3–7 (+ Memo)
+            . chr($memo === null ? 8 : 9) . $keys
             . $hash
-            . chr(2)
+            . chr($memo === null ? 2 : 3)
             . chr(7) . chr(6) . chr(0) . chr(2) . chr(3) . chr(4) . chr(5) . chr(6) . chr(1) . chr(1) // ATA "CreateIdempotent"
-            . chr(6) . chr(4) . chr(1) . chr(4) . chr(2) . chr(0) . chr(strlen($transfer)) . $transfer;
+            . chr(6) . chr(4) . chr(1) . chr(4) . chr(2) . chr(0) . chr(strlen($transfer)) . $transfer
+            . ($memo === null ? '' : chr(8) . chr(1) . chr(0) . self::shortVec(strlen($memo)) . $memo);
 
         return chr(1) . str_repeat("\0", 64) . $message;
     }
@@ -253,6 +260,19 @@ class Solana
     private static function suggestedVersion(string $message): ?int
     {
         return preg_match('/maxSupportedTransactionVersion\D{1,6}(\d{1,2})/', $message, $m) ? (int) $m[1] : null;
+    }
+
+    /** Panjang "compact-u16" Solana: 7 bit per byte, bit tertinggi = masih ada lanjutan */
+    private static function shortVec(int $n): string
+    {
+        $out = '';
+        do {
+            $byte = $n & 0x7f;
+            $n >>= 7;
+            $out .= chr($n ? $byte | 0x80 : $byte);
+        } while ($n);
+
+        return $out;
     }
 
     private static function u64le(string $n): string

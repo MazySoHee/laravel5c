@@ -82,6 +82,7 @@ class SolanaSendController extends Controller
             'address' => ['exclude_unless:mode,address', 'required', 'string', 'max:64'],
             'amount'  => ['required', 'numeric', 'gt:0', 'max:1000000', 'decimal:0,9'],
             'note'    => ['nullable', 'string', 'max:100'],
+            'onchain' => ['sometimes', 'boolean'],
         ], [
             'phone.required'   => 'Nomor HP penerima wajib diisi.',
             'phone.regex'      => 'Nomor HP harus diawali 08 dan berisi 10–13 angka.',
@@ -89,6 +90,11 @@ class SolanaSendController extends Controller
             'amount.gt'        => 'Jumlah harus lebih dari 0.',
             'amount.decimal'   => 'Maksimal 9 angka di belakang koma.',
         ]);
+
+        // Memo Program memakan ±18 ribu compute unit per emoji/karakter non-ASCII: 100 emoji membuat transaksi gagal
+        if ($this->memo($data) !== null && ! preg_match('/^[\x20-\x7E]+$/', $this->memo($data))) {
+            throw ValidationException::withMessages(['note' => 'Catatan di blockchain hanya boleh huruf, angka, dan tanda baca biasa (tanpa emoji atau huruf beraksen).']);
+        }
 
         $from = $user->solana_address;
         if (! $from) {
@@ -125,7 +131,7 @@ class SolanaSendController extends Controller
             throw ValidationException::withMessages(['amount' => "Alamat penerima masih kosong: kirim minimal {$sol($rentMin)} SOL."]);
         }
 
-        $tx = Solana::transferTransaction($from, $to, $lamports, $latest['blockhash']);
+        $tx = Solana::transferTransaction($from, $to, $lamports, $latest['blockhash'], $this->memo($data));
         $request->session()->put('sol_send', [
             'coin'         => 'solana',
             'from'         => $from,
@@ -182,7 +188,7 @@ class SolanaSendController extends Controller
                 . ($rent !== '0' ? " (termasuk membuat akun {$symbol} penerima)." : '.')]);
         }
 
-        $tx = Solana::tokenTransferTransaction($from, $to, $mint, $amount, $decimals, $latest['blockhash']);
+        $tx = Solana::tokenTransferTransaction($from, $to, $mint, $amount, $decimals, $latest['blockhash'], $this->memo($data));
         $request->session()->put('sol_send', [
             'coin'         => $coin,
             'from'         => $from,
@@ -202,6 +208,12 @@ class SolanaSendController extends Controller
             'chain'       => 'solana:' . config('services.solana.send_cluster'),
             'from'        => $from,
         ]);
+    }
+
+    /** Catatan yang ditulis ke blockchain, hanya bila pengguna memintanya (publik & permanen) */
+    private function memo(array $data): ?string
+    {
+        return ! empty($data['onchain']) && filled($data['note'] ?? null) ? trim($data['note']) : null;
     }
 
     private function fmt(string $n): string
