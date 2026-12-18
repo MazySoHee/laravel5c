@@ -9,7 +9,7 @@
     $qty = fn ($q) => rtrim(rtrim(number_format((float) $q, 8, ',', '.'), '0'), ',');
 @endphp
 
-<p class="page-sub" style="margin-bottom: 12px">Ini <strong>pencatatan</strong> di Sakuria: saldo dan aset tercatat berpindah, tapi tidak ada uang sungguhan yang dikirim. Untuk mengirim SOL sungguhan, pakai <a href="{{ route('solana-send.create') }}">Kirim SOL dari Wallet</a>.</p>
+<p class="page-sub" style="margin-bottom: 12px">Ini <strong>pencatatan</strong> di Sakuria: saldo dan aset tercatat berpindah, tapi tidak ada uang sungguhan yang dikirim. Untuk mengirim SOL, USDC, atau USDT sungguhan, pakai <a href="{{ route('solana-send.create') }}">Kirim Crypto dari Wallet</a>.</p>
 
 <form action="{{ route('user-transfers.store') }}" method="POST" class="panel form-card">
     @csrf

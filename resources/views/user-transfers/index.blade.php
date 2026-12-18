@@ -7,7 +7,7 @@
 @php $qty = fn ($q) => rtrim(rtrim(number_format((float) $q, 8, ',', '.'), '0'), ','); @endphp
 
 <a href="{{ route('solana-send.create') }}" class="btn btn-block">
-    <x-icon name="wallet" size="18" /> Kirim SOL dari Wallet
+    <x-icon name="wallet" size="18" /> Kirim Crypto dari Wallet
 </a>
 <a href="{{ route('user-transfers.create') }}" class="btn btn-ghost btn-block" style="margin: 10px 0 16px;">
     <x-icon name="arrow-left-right" size="18" /> Catat Kiriman (Rupiah/Crypto)

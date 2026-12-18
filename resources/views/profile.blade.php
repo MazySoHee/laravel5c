@@ -75,13 +75,13 @@
             @csrf
             @method('PUT')
             <p class="hint">
-                <strong>Terima kiriman SOL: {{ $user->solana_receive ? 'aktif' : 'mati' }}.</strong>
+                <strong>Terima kiriman crypto: {{ $user->solana_receive ? 'aktif' : 'mati' }}.</strong>
                 {{ $user->solana_receive
-                    ? 'Pengguna lain bisa mengirim SOL ke wallet ini lewat nomor HP-mu, dan mereka akan melihat alamat wallet-mu.'
-                    : 'Kalau diaktifkan, pengguna lain bisa mengirim SOL ke wallet ini lewat nomor HP-mu. Alamat wallet-mu akan terlihat oleh pengirim.' }}
+                    ? 'Pengguna lain bisa mengirim SOL, USDC, atau USDT ke wallet ini lewat nomor HP-mu, dan mereka akan melihat alamat wallet-mu.'
+                    : 'Kalau diaktifkan, pengguna lain bisa mengirim SOL, USDC, atau USDT ke wallet ini lewat nomor HP-mu. Alamat wallet-mu akan terlihat oleh pengirim.' }}
             </p>
             <button type="submit" class="btn btn-ghost btn-block" aria-pressed="{{ $user->solana_receive ? 'true' : 'false' }}">
-                {{ $user->solana_receive ? 'Matikan Terima Kiriman SOL' : 'Aktifkan Terima Kiriman SOL' }}
+                {{ $user->solana_receive ? 'Matikan Terima Kiriman Crypto' : 'Aktifkan Terima Kiriman Crypto' }}
             </button>
         </form>
 

@@ -28,7 +28,8 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Harga pasar dan chart:** daftar koin yang dimiliki dengan logo, grafik mini 7 hari, dan perubahan %. Halaman detail koin punya chart candle/garis 1D–1Y dengan garis Max/Min dan posisi pengguna. Chart koin terpilih juga tampil di form tambah/ubah aset.
 - **Pantau wallet Solana (read-only):** saldo SOL, USDC, dan USDT dibaca langsung dari blockchain lewat alamat publik.
 - **Masuk dengan wallet:** Phantom, Solflare, dan wallet sejenis bisa ditautkan ke akun untuk masuk lewat tanda tangan pesan (tantangan sekali pakai dari server).
-- **Kirim SOL dari wallet (non-custodial):** server menyusun transaksi, wallet pengguna menandatangani dan mengirimnya, lalu server memverifikasi transfernya di blockchain sebelum mencatatnya. Sakuria tidak pernah memegang kunci atau dana. Bawaannya **devnet** (uji coba). Penerima lewat nomor HP harus mengaktifkan "Terima kiriman SOL" di menu Saya.
+- **Kirim SOL dari wallet (non-custodial):** server menyusun transaksi, wallet pengguna menandatangani dan mengirimnya, lalu server memverifikasi transfernya di blockchain sebelum mencatatnya. Sakuria tidak pernah memegang kunci atau dana. Bawaannya **devnet** (uji coba). Penerima lewat nomor HP harus mengaktifkan "Terima kiriman crypto" di menu Saya.
+- **Kirim USDC/USDT (token SPL):** cara kerjanya sama dengan kirim SOL. Bila penerima belum punya akun token, akun itu dibuat dalam transaksi yang sama dan sewanya (±0,002 SOL) dibayar pengirim. Di devnet hanya USDC (mint uji coba Circle, minta di faucet.circle.com); USDT baru tersedia di mainnet.
 - **Riwayat crypto:** tab **Riwayat → Crypto** menggabungkan kiriman crypto antar pengguna dengan keluar/masuk wallet yang dipantau, lengkap dengan ringkasan masuk/keluar per koin per bulan. Transaksi wallet dibaca bertahap dari blockchain, paling sering sekali per 5 menit.
 
 **Akun dan keamanan**

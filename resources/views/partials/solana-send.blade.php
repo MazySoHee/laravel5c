@@ -1,4 +1,4 @@
-{{-- Kirim SOL lewat Wallet Standard (Phantom, Solflare, Backpack, dll.) tanpa library eksternal.
+{{-- Kirim SOL/token SPL lewat Wallet Standard (Phantom, Solflare, Backpack, dll.) tanpa library eksternal.
      sakuriaWallets(chain) -> daftar wallet yang bisa signAndSendTransaction di jaringan itu.
      sakuriaSendSol(wallet, fields, onStatus) -> Promise<{redirect}>; error berisi pesan siap tampil. --}}
 <script>
@@ -68,7 +68,7 @@
                     account: account, chain: prep.chain, transaction: b64ToBytes(prep.transaction)
                 }))[0];
             } catch (e) {
-                throw new Error(/reject|cancel|denied/i.test((e && e.message) || '') ? 'Transaksi dibatalkan di wallet. Tidak ada SOL yang terkirim.' : 'Wallet gagal mengirim transaksi: ' + ((e && e.message) || 'tidak diketahui'));
+                throw new Error(/reject|cancel|denied/i.test((e && e.message) || '') ? 'Transaksi dibatalkan di wallet. Tidak ada dana yang terkirim.' : 'Wallet gagal mengirim transaksi: ' + ((e && e.message) || 'tidak diketahui'));
             }
 
             var sig = base58(out.signature);

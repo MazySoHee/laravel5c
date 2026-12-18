@@ -29,6 +29,10 @@ class SolanaSendTest extends TestCase
     /** Tiru transaksi versi 1: RPC menolak permintaan dengan maxSupportedTransactionVersion 0 */
     private bool $txIsV1 = false;
     private bool $rpcDown = false;
+    /** Akun on-chain untuk getMultipleAccounts (jsonParsed); yang tidak ada = null */
+    private array $accounts = [];
+
+    private const USDC = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'; // mint USDC devnet
 
     protected function setUp(): void
     {
@@ -48,7 +52,8 @@ class SolanaSendTest extends TestCase
 
             $result = match ($req['method']) {
                 'getBalance' => ['value' => $this->balances[$req['params'][0]] ?? 0],
-                'getMinimumBalanceForRentExemption' => 890_880,
+                'getMinimumBalanceForRentExemption' => $req['params'][0] === 165 ? 2_039_280 : 890_880,
+                'getMultipleAccounts' => ['value' => array_map(fn ($k) => $this->accounts[$k] ?? null, $req['params'][0])],
                 'getLatestBlockhash' => ['value' => ['blockhash' => self::HASH, 'lastValidBlockHeight' => 1000]],
                 'getTransaction' => $this->chainTx,
                 'getBlockHeight' => $this->blockHeight,
@@ -214,5 +219,79 @@ class SolanaSendTest extends TestCase
         $this->get(route('solana-send.create'))->assertOk()->assertSee('Mode uji coba (devnet)')->assertSee('Toke…Q5DA');
         $this->sender->forceFill(['solana_address' => null])->save();
         $this->get(route('solana-send.create'))->assertOk()->assertSee('Tautkan wallet dulu');
+    }
+
+    private function tokenAccount(string $amount): array
+    {
+        return ['owner' => Solana::TOKEN_PROGRAM, 'data' => ['parsed' => ['info' => ['tokenAmount' => ['amount' => $amount, 'uiAmountString' => (string) ((int) $amount / 1_000_000)]]]]];
+    }
+
+    private function chainTokenTx(string $from, string $to, string $amount): array
+    {
+        return [
+            'meta' => ['err' => null],
+            'transaction' => ['message' => [
+                'accountKeys' => [['pubkey' => $from, 'signer' => true]],
+                'instructions' => [
+                    ['program' => 'spl-associated-token-account', 'parsed' => ['type' => 'createIdempotent', 'info' => []]],
+                    ['program' => 'spl-token', 'parsed' => ['type' => 'transferChecked', 'info' => [
+                        'source' => Solana::associatedTokenAddress($from, self::USDC), 'destination' => Solana::associatedTokenAddress($to, self::USDC),
+                        'mint' => self::USDC, 'authority' => $from, 'tokenAmount' => ['amount' => $amount, 'decimals' => 6],
+                    ]]],
+                ],
+            ]],
+        ];
+    }
+
+    public function test_associated_token_address_matches_chain(): void
+    {
+        // Pasangan nyata dari devnet (akun token USDC milik wallet ini)
+        $this->assertSame('DeJGcDqExnXDaMc2TX4bG9A5hRQ5SPxszsb37Zq4kNj3', Solana::associatedTokenAddress('75AjMdh7Gn1TLigfze541AVJGJ4TyqBEaRZk3pozfBza', self::USDC));
+        $this->assertTrue(Solana::isOnCurve(Solana::publicKey('75AjMdh7Gn1TLigfze541AVJGJ4TyqBEaRZk3pozfBza')));
+        $this->assertFalse(Solana::isOnCurve(Solana::publicKey('DeJGcDqExnXDaMc2TX4bG9A5hRQ5SPxszsb37Zq4kNj3')));
+    }
+
+    public function test_send_usdc_to_sakuria_user_creates_recipient_token_account_and_is_recorded(): void
+    {
+        $this->accounts[Solana::associatedTokenAddress(self::A, self::USDC)] = $this->tokenAccount('5000000'); // 5 USDC
+        $res = $this->prepare(['coin' => 'usd-coin', 'amount' => '1.5', 'note' => 'kopi'])->assertOk();
+        $this->assertSame(Solana::tokenTransferTransaction(self::A, self::B, self::USDC, '1500000', 6, self::HASH), base64_decode($res->json('transaction')));
+
+        $this->chainTx = $this->chainTokenTx(self::A, self::B, '1400000'); // jumlah lain: ditolak
+        $this->confirm(random_bytes(64))->assertStatus(422);
+
+        $this->prepare(['coin' => 'usd-coin', 'amount' => '1.5', 'note' => 'kopi'])->assertOk();
+        $this->chainTx = $this->chainTokenTx(self::A, self::B, '1500000');
+        $this->confirm(random_bytes(64))->assertOk();
+
+        $t = UserTransfer::sole();
+        $this->assertSame(['usd-coin', $this->recipient->id, self::B], [$t->coin, $t->recipient_id, $t->to_address]);
+        $this->assertEquals(1.5, (float) $t->amount);
+        $this->get(route('user-transfers.index'))->assertSee('-1,5 USDC');
+    }
+
+    public function test_usdc_prepare_rejections(): void
+    {
+        $ata = Solana::associatedTokenAddress(self::A, self::USDC);
+        $this->prepare(['coin' => 'usd-coin', 'amount' => '1'])->assertStatus(422)->assertJsonValidationErrors('amount')->assertSee('0 USDC'); // belum punya USDC
+        $this->accounts[$ata] = $this->tokenAccount('5000000');
+
+        $this->prepare(['coin' => 'usd-coin', 'amount' => '0.0000001'])->assertStatus(422)->assertSee('Maksimal 6 angka');
+        $this->prepare(['coin' => 'tether', 'amount' => '1'])->assertStatus(422)->assertJsonValidationErrors('coin');       // USDT tidak ada di devnet
+        $this->prepare(['coin' => 'usd-coin', 'mode' => 'address', 'address' => $ata, 'amount' => '1'])                      // alamat akun token
+            ->assertStatus(422)->assertJsonValidationErrors('address');
+
+        // SOL tidak cukup untuk biaya + sewa akun token penerima
+        $this->balances[self::A] = 1_000_000;
+        $this->prepare(['coin' => 'usd-coin', 'amount' => '1'])->assertStatus(422)->assertSee('0,002044');
+        // ...tapi cukup bila penerima sudah punya akun USDC
+        $this->accounts[Solana::associatedTokenAddress(self::B, self::USDC)] = $this->tokenAccount('0');
+        $this->prepare(['coin' => 'usd-coin', 'amount' => '1'])->assertOk();
+    }
+
+    public function test_page_shows_usdc_balance(): void
+    {
+        $this->accounts[Solana::associatedTokenAddress(self::A, self::USDC)] = $this->tokenAccount('2500000');
+        $this->get(route('solana-send.create'))->assertOk()->assertSee('2 SOL')->assertSee('2,5 USDC')->assertSee('coin_usd-coin', false);
     }
 }

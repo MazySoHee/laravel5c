@@ -92,6 +92,88 @@ class Solana
         return chr(1) . str_repeat("\0", 64) . $message;            // 1 slot tanda tangan, masih kosong
     }
 
+    public const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+    public const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+
+    /** Token SPL yang bisa dikirim per jaringan: id koin => [mint, desimal]. USDT tidak punya mint resmi di devnet. */
+    public const SEND_TOKENS = [
+        'mainnet' => [
+            'usd-coin' => ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 6],
+            'tether'   => ['Es9vMFrzaCERmJfrF4H2FYD4KCoNpDvsPBvVnuoZp8Rr', 6],
+        ],
+        'devnet' => [
+            'usd-coin' => ['4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU', 6], // USDC devnet dari Circle (faucet.circle.com)
+        ],
+    ];
+
+    /** Alamat akun token (ATA) milik $owner untuk $mint: PDA dari [owner, Token Program, mint] di program ATA */
+    public static function associatedTokenAddress(string $owner, string $mint): string
+    {
+        $seeds = self::publicKey($owner) . self::publicKey(self::TOKEN_PROGRAM) . self::publicKey($mint);
+        $program = self::publicKey(self::ATA_PROGRAM);
+        for ($bump = 255; $bump >= 0; $bump--) {
+            $hash = hash('sha256', $seeds . chr($bump) . $program . 'ProgramDerivedAddress', true);
+            if (! self::isOnCurve($hash)) {
+                return self::base58Encode($hash);
+            }
+        }
+        throw new \RuntimeException('PDA tidak ditemukan.');
+    }
+
+    /** Apakah 32 byte ini titik ed25519 yang sah (bisa didekompresi)? PDA justru harus di luar kurva. */
+    public static function isOnCurve(string $bytes): bool
+    {
+        $p = '57896044618658097711785492504343953926634992332820282019728792003956564819949'; // 2^255 - 19
+        $d = '37095705934669439343138083508754565189542113879843219016388785533085940283555'; // -121665/121666 mod p
+        $bytes[31] = chr(ord($bytes[31]) & 0x7f); // bit tertinggi = tanda x, bukan bagian y
+        $y = '0';
+        for ($i = 31; $i >= 0; $i--) {
+            $y = bcadd(bcmul($y, '256', 0), (string) ord($bytes[$i]), 0);
+        }
+        $yy = bcmod(bcmul($y, $y, 0), $p, 0);
+        $u = bcmod(bcadd($yy, bcsub($p, '1', 0), 0), $p, 0);   // y² - 1
+        $v = bcmod(bcadd(bcmul($d, $yy, 0), '1', 0), $p, 0);   // d·y² + 1
+        $x2 = bcmod(bcmul($u, bcpowmod($v, bcsub($p, '2', 0), $p, 0), 0), $p, 0);
+        // x² harus residu kuadrat (kriteria Euler): x2^((p-1)/2) bernilai 0 atau 1
+        $legendre = bcpowmod($x2, bcdiv(bcsub($p, '1', 0), '2', 0), $p, 0);
+
+        return $legendre === '0' || $legendre === '1';
+    }
+
+    /**
+     * Transaksi kirim token SPL belum bertanda tangan: buat ATA penerima bila belum ada (idempotent,
+     * dibayar pengirim) lalu TransferChecked dari ATA pengirim. Format pesan legacy.
+     */
+    public static function tokenTransferTransaction(string $from, string $to, string $mint, string $amount, int $decimals, string $blockhash): string
+    {
+        $fromKey = self::publicKey($from);
+        $toKey = self::publicKey($to);
+        $mintKey = self::publicKey($mint);
+        $hash = self::base58Decode($blockhash);
+        if ($fromKey === null || $toKey === null || $mintKey === null || strlen($hash) !== 32 || $fromKey === $toKey) {
+            throw new \InvalidArgumentException('Alamat atau blockhash tidak valid.');
+        }
+        if (bccomp($amount, '0') <= 0 || bccomp($amount, '18446744073709551615') > 0) {
+            throw new \InvalidArgumentException('Jumlah token di luar batas.');
+        }
+
+        $keys = $fromKey                                                   // 0 pengirim (penanda tangan, bayar biaya)
+            . self::publicKey(self::associatedTokenAddress($from, $mint))  // 1 ATA pengirim (writable)
+            . self::publicKey(self::associatedTokenAddress($to, $mint))    // 2 ATA penerima (writable)
+            . $toKey . $mintKey . str_repeat("\0", 32)                     // 3 penerima, 4 mint, 5 System Program
+            . self::publicKey(self::TOKEN_PROGRAM) . self::publicKey(self::ATA_PROGRAM); // 6, 7
+
+        $transfer = chr(12) . self::u64le($amount) . chr($decimals);       // Token Program "TransferChecked"
+        $message = chr(1) . chr(0) . chr(5)                                // 1 penanda tangan, 5 akun read-only (3–7)
+            . chr(8) . $keys
+            . $hash
+            . chr(2)
+            . chr(7) . chr(6) . chr(0) . chr(2) . chr(3) . chr(4) . chr(5) . chr(6) . chr(1) . chr(1) // ATA "CreateIdempotent"
+            . chr(6) . chr(4) . chr(1) . chr(4) . chr(2) . chr(0) . chr(strlen($transfer)) . $transfer;
+
+        return chr(1) . str_repeat("\0", 64) . $message;
+    }
+
     /** @throws \RuntimeException dengan kode error RPC (mis. -32015) atau status HTTP, dan pesan utuh */
     public static function rpc(string $url, string $method, array $params = []): mixed
     {

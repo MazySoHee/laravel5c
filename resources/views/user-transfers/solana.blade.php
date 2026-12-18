@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Kirim SOL')
+@section('title', 'Kirim Crypto')
 @section('back', route('user-transfers.index'))
 
 @section('content')
 @if ($cluster !== 'mainnet')
     <div class="alert alert-warn" role="note">
         <x-icon name="alert-circle" size="20" />
-        <span><strong>Mode uji coba ({{ $cluster }}).</strong> SOL di sini tidak bernilai. Di Phantom, nyalakan <em>Testnet Mode</em> dan pilih Solana {{ ucfirst($cluster) }}.</span>
+        <span><strong>Mode uji coba ({{ $cluster }}).</strong> Koin di sini tidak bernilai{{ isset($coins['usd-coin']) ? ' (USDC uji coba bisa diminta di faucet.circle.com)' : '' }}. Di Phantom, nyalakan <em>Testnet Mode</em> dan pilih Solana {{ ucfirst($cluster) }}.</span>
     </div>
 @endif
 
@@ -15,7 +15,7 @@
     <section class="panel empty">
         <span class="empty-icon"><x-icon name="wallet" size="26" /></span>
         <strong>Tautkan wallet dulu</strong>
-        <span>SOL dikirim dari wallet yang kamu tautkan di menu Saya. Sakuria tidak pernah memegang dana atau kuncimu.</span>
+        <span>Crypto dikirim dari wallet yang kamu tautkan di menu Saya. Sakuria tidak pernah memegang dana atau kuncimu.</span>
         <a href="{{ route('profile') }}" class="btn"><x-icon name="user" size="18" /> Buka Menu Saya</a>
     </section>
 @else
@@ -26,9 +26,28 @@
                 <span class="list-title">Wallet {{ substr($sender, 0, 4) }}…{{ substr($sender, -4) }}</span>
                 <span class="list-sub">Saldo di {{ $cluster }}{{ $cluster !== 'mainnet' ? ' (uji coba, tanpa nilai)' : '' }}</span>
             </span>
-            <span class="amount">{{ $balance === null ? 'Belum terbaca' : rtrim(rtrim(number_format((float) $balance, 9, ',', '.'), '0'), ',') . ' SOL' }}</span>
+            <span class="amount">
+                @if ($balances === null)
+                    Belum terbaca
+                @else
+                    @foreach ($coins as $id => $symbol)
+                        <span style="display: block">{{ rtrim(rtrim(number_format((float) $balances[$id], 9, ',', '.'), '0'), ',') }} {{ $symbol }}</span>
+                    @endforeach
+                @endif
+            </span>
         </div>
         <p class="hint" style="margin-bottom: 12px">Kamu akan menyetujui transaksinya di wallet; kiriman di blockchain tidak bisa dibatalkan.</p>
+
+        @if (count($coins) > 1)
+            <div class="pill-toggle" role="radiogroup" aria-label="Koin" style="margin-bottom: 12px">
+                @foreach ($coins as $id => $symbol)
+                    <input type="radio" name="coin" id="coin_{{ $id }}" value="{{ $id }}" data-symbol="{{ $symbol }}" @checked($loop->first)>
+                    <label for="coin_{{ $id }}">{{ $symbol }}</label>
+                @endforeach
+            </div>
+        @else
+            <input type="hidden" name="coin" value="solana">
+        @endif
 
         <div class="pill-toggle" role="radiogroup" aria-label="Kirim ke" style="margin-bottom: 16px">
             <input type="radio" name="mode" id="mode_user" value="user" checked>
@@ -40,7 +59,7 @@
         <div class="field" data-mode="user">
             <label class="label" for="phone">Nomor HP Penerima</label>
             <input class="input" type="tel" name="phone" id="phone" inputmode="numeric" placeholder="08xxxxxxxxxx" autocomplete="off" aria-describedby="phone-hint phone-error">
-            <div class="hint" id="phone-hint" aria-live="polite">Penerima harus sudah mengaktifkan "Terima kiriman SOL" di menu Saya.</div>
+            <div class="hint" id="phone-hint" aria-live="polite">Penerima harus sudah mengaktifkan "Terima kiriman crypto" di menu Saya.</div>
             <div class="error-text" id="phone-error"></div>
         </div>
 
@@ -48,12 +67,12 @@
             <label class="label" for="address">Alamat Solana Penerima</label>
             <input class="input" type="text" name="address" id="address" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"
                    placeholder="Tempel alamat" aria-describedby="address-hint address-error">
-            <div class="hint" id="address-hint">Periksa ulang alamatnya. SOL yang terkirim ke alamat salah tidak bisa dikembalikan.</div>
+            <div class="hint" id="address-hint">Periksa ulang alamatnya. Kiriman ke alamat salah tidak bisa dikembalikan. Untuk USDC/USDT, pakai alamat wallet, bukan alamat akun token.</div>
             <div class="error-text" id="address-error"></div>
         </div>
 
         <div class="field">
-            <label class="label" for="amount">Jumlah <span class="label-opt">(SOL)</span></label>
+            <label class="label" for="amount">Jumlah <span class="label-opt" id="amount-unit">(SOL)</span></label>
             <input class="input" type="number" name="amount" id="amount" inputmode="decimal" step="0.000000001" min="0" placeholder="0" required aria-describedby="amount-error">
             <div class="error-text" id="amount-error"></div>
         </div>
@@ -70,7 +89,7 @@
 
         <div class="error-text" id="wallet-error" role="alert"></div>
         <p class="hint" id="sol-status" aria-live="polite"></p>
-        <button type="submit" class="btn btn-block" id="sol-submit"><x-icon name="arrow-left-right" size="18" /> Kirim SOL</button>
+        <button type="submit" class="btn btn-block" id="sol-submit"><x-icon name="arrow-left-right" size="18" /> <span id="sol-submit-text">Kirim SOL</span></button>
     </form>
 
     @include('partials.solana-send')
@@ -86,6 +105,14 @@
                 form.querySelectorAll('[data-mode]').forEach(function (el) { el.hidden = el.dataset.mode !== mode; });
             }
             form.querySelectorAll('input[name="mode"]').forEach(function (el) { el.addEventListener('change', showMode); });
+
+            function showCoin() {
+                var picked = form.querySelector('input[name="coin"]:checked'), symbol = picked ? picked.dataset.symbol : 'SOL';
+                document.getElementById('amount-unit').textContent = '(' + symbol + ')';
+                document.getElementById('sol-submit-text').textContent = 'Kirim ' + symbol;
+                form.amount.step = symbol === 'SOL' ? '0.000000001' : '0.000001';
+            }
+            form.querySelectorAll('input[name="coin"]').forEach(function (el) { el.addEventListener('change', showCoin); });
 
             // Wallet bisa mendaftar sesaat setelah halaman dimuat, jadi daftar diisi sedikit terlambat
             var wallets = [];
@@ -120,7 +147,7 @@
                 submit.disabled = true;
                 try {
                     var result = await sakuriaSendSol(wallets[picked.value], {
-                        mode: form.mode.value, phone: form.phone.value.trim(), address: form.address.value.trim(),
+                        coin: form.coin.value, mode: form.mode.value, phone: form.phone.value.trim(), address: form.address.value.trim(),
                         amount: form.amount.value, note: form.note.value
                     }, function (text, explorer) {
                         status.textContent = text + ' ';
