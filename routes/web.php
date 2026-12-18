@@ -12,6 +12,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\CryptoHoldingController;
+use App\Http\Controllers\PaymentRequestController;
 use App\Http\Controllers\SolanaSendController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserTransferController;
@@ -77,6 +78,12 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::get('/kirim/sol', [SolanaSendController::class, 'create'])->name('solana-send.create');
     Route::post('/kirim/sol/siapkan', [SolanaSendController::class, 'prepare'])->name('solana-send.prepare')->middleware('throttle:10,1,solana-send.prepare');
     Route::post('/kirim/sol/konfirmasi', [SolanaSendController::class, 'confirm'])->name('solana-send.confirm')->middleware('throttle:60,1,solana-send.confirm');
+    // Minta bayar lewat QR Solana Pay
+    Route::get('/minta-bayar', [PaymentRequestController::class, 'index'])->name('payment-requests.index');
+    Route::post('/minta-bayar', [PaymentRequestController::class, 'store'])->name('payment-requests.store')->middleware('throttle:10,1,payment-requests.store');
+    Route::get('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'show'])->name('payment-requests.show');
+    Route::get('/minta-bayar/{paymentRequest}/status', [PaymentRequestController::class, 'status'])->name('payment-requests.status')->middleware('throttle:40,1,payment-requests.status');
+    Route::delete('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
