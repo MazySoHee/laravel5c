@@ -8,6 +8,8 @@
     $activeFilters = collect(request()->only(['q', 'month', 'type', 'account_id', 'category_id']))->filter()->count();
 @endphp
 
+@include('transactions._tabs')
+
 {{-- Ringkasan (mengikuti filter yang aktif) --}}
 <section class="chips" aria-label="Ringkasan sesuai filter">
     <div class="chip">

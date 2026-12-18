@@ -14,8 +14,9 @@ class AccountController extends Controller
     public function index()
     {
         $accounts = Account::orderBy('id')->get();
+        ['count' => $cryptoCount, 'value' => $cryptoValue] = \App\Models\CryptoHolding::portfolio();
 
-        return view('accounts.index', compact('accounts'));
+        return view('accounts.index', compact('accounts', 'cryptoValue', 'cryptoCount'));
     }
 
     public function create()

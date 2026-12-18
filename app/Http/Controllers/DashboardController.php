@@ -42,6 +42,13 @@ class DashboardController extends Controller
             ->filter()
             ->countBy();
 
+        // Nilai crypto (catatan + wallet); null bila pengguna belum punya keduanya
+        $crypto = \App\Models\CryptoHolding::portfolio();
+        $cryptoValue = $crypto['count'] ? $crypto['value'] : null;
+
+        // Langganan yang ditagih dalam 7 hari ke depan
+        $upcomingSubs = \App\Models\Subscription::where('next_billing_on', '<=', today()->addDays(7))->orderBy('next_billing_on')->get();
+
         // Kirim semua data ke tampilan dashboard
         // Kartu yang tampil bertumpuk di Beranda
         $accounts = Account::orderBy('id')->limit(4)->get();
@@ -49,6 +56,8 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'accounts',
             'budgetStates',
+            'cryptoValue',
+            'upcomingSubs',
             'totalBalance',
             'totalAccounts',
             'totalTransactions',

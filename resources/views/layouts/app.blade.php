@@ -49,9 +49,9 @@
     @php
         $tabs = [
             ['dashboard', 'dashboard', 'home', 'Beranda'],
-            ['transactions.index', 'transactions.index', 'list', 'Riwayat'],
+            ['transactions.index', ['transactions.index', 'transactions.crypto'], 'list', 'Riwayat'],
             null, // tombol tambah di tengah
-            ['accounts.index', 'accounts.*', 'wallet', 'Akun'],
+            ['accounts.index', ['accounts.*', 'transfers.*', 'crypto.*', 'user-transfers.*'], 'wallet', 'Akun'],
             ['profile', 'profile', 'user', 'Saya'],
         ];
     @endphp
@@ -63,7 +63,7 @@
                     <x-icon name="plus" size="28" />
                 </a>
             @else
-                @php $active = request()->routeIs($tab[1]); @endphp
+                @php $active = request()->routeIs(...(array) $tab[1]); @endphp
                 <a href="{{ route($tab[0]) }}" class="tab {{ $active ? 'is-active' : '' }}"
                    @if ($active) aria-current="page" @endif>
                     <x-icon :name="$tab[2]" size="22" />

@@ -68,6 +68,112 @@ class AuthTest extends TestCase
         $this->post(route('login'), ['phone' => '083333333333', 'pin' => '123456'])->assertStatus(429);
     }
 
+    public function test_phone_is_locked_after_five_wrong_pins_even_across_ips(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // simulasikan banyak IP
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->create(['phone' => '084444444444']);
+
+        foreach (range(1, 5) as $_) {
+            $this->post(route('login'), ['phone' => '084444444444', 'pin' => '000000']);
+        }
+
+        // PIN benar pun ditolak selama terkunci
+        $this->post(route('login'), ['phone' => '084444444444', 'pin' => '123456'])
+            ->assertSessionHasErrors(['pin' => 'Terlalu banyak PIN salah. Coba lagi dalam 15 menit.']);
+        $this->assertGuest();
+
+        $this->travel(16)->minutes();
+        $this->post(route('login'), ['phone' => '084444444444', 'pin' => '123456'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_idle_session_asks_for_pin_again(): void
+    {
+        $user = User::factory()->create(); // PIN 123456
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+
+        $this->travel(11)->minutes();
+        $this->get(route('reports.index'))->assertRedirect(route('lock'));
+        $this->post(route('transfers.store'), [])->assertRedirect(route('lock')); // POST pun tertahan
+        $this->get(route('lock'))->assertOk()->assertSee($user->name);
+
+        $this->post(route('lock.unlock'), ['pin' => '000000'])->assertSessionHasErrors('pin');
+        $this->get(route('dashboard'))->assertRedirect(route('lock'));
+
+        $this->post(route('lock.unlock'), ['pin' => '123456'])->assertRedirect(route('dashboard')); // kembali ke halaman terakhir yang dibuka
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_lock_screen_logs_out_after_too_many_wrong_pins(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->create();
+        $this->actingAs($user)->withSession(['pin_locked' => true]);
+
+        foreach (range(1, 4) as $_) {
+            $this->post(route('lock.unlock'), ['pin' => '000000'])->assertSessionHasErrors('pin');
+        }
+        $this->post(route('lock.unlock'), ['pin' => '000000'])->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // Kuota dipakai bersama login: PIN benar tetap ditolak selama terkunci
+        $this->post(route('login'), ['phone' => $user->phone, 'pin' => '123456'])->assertSessionHasErrors('pin');
+        $this->assertGuest();
+    }
+
+    public function test_data_export_contains_only_own_data(): void
+    {
+        $bob = User::factory()->create();
+        $this->actingAs($bob);
+        Account::create(['name' => 'Rahasia Bob', 'type' => 'bank', 'balance' => 999]);
+
+        $alice = User::factory()->create(['name' => 'Alice']);
+        $alice->categories()->createMany(Category::DEFAULTS);
+        $this->actingAs($alice);
+        $account = Account::create(['name' => 'Dompet Alice', 'type' => 'cash', 'balance' => 50]);
+        Transaction::create([
+            'account_id' => $account->id, 'category_id' => Category::where('type', 'expense')->value('id'),
+            'type' => 'expense', 'amount' => 10, 'transaction_date' => now()->toDateString(), 'receipt_path' => 'receipts/x.jpg',
+        ]);
+
+        $json = $this->get(route('account.export'))->assertOk()->streamedContent();
+        $data = json_decode($json, true);
+
+        $this->assertSame('Alice', $data['profile']['name']);
+        $this->assertSame(['Dompet Alice'], array_column($data['accounts'], 'name'));
+        $this->assertCount(1, $data['transactions']);
+        $this->assertTrue($data['transactions'][0]['has_receipt']);
+        $this->assertStringNotContainsString('Rahasia Bob', $json);
+        $this->assertStringNotContainsString('receipts/', $json);
+        $this->assertStringNotContainsString('password', $json);
+    }
+
+    public function test_service_worker_and_offline_page_exist(): void
+    {
+        // File statis di public/, dilayani web server (bukan route Laravel)
+        $this->assertFileExists(public_path('sw.js'));
+        $this->assertStringContainsString('/offline.html', file_get_contents(public_path('sw.js')));
+        $this->assertFileExists(public_path('offline.html'));
+        $this->get(route('login'))->assertSee("register('/sw.js')", false);
+    }
+
+    public function test_terms_page_shows_contact_email(): void
+    {
+        config(['app.contact_email' => 'halo@sakuria.test']);
+        $this->get(route('terms'))->assertOk()->assertSee('halo@sakuria.test');
+        $this->get(route('privacy'))->assertOk()->assertSee('halo@sakuria.test');
+    }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get(route('login'))
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy');
+    }
+
     public function test_users_cannot_see_or_use_each_others_data(): void
     {
         $alice = User::factory()->create();

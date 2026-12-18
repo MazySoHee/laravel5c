@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\CryptoHolding;
 use App\Models\Transaction;
+use App\Models\UserTransfer;
+use App\Models\WalletAddress;
+use App\Models\WalletMovement;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +38,67 @@ class TransactionController extends Controller
             'totalIncome'  => $totalIncome,
             'totalExpense' => $totalExpense,
         ]);
+    }
+
+    /** Riwayat crypto: kiriman antar pengguna + keluar/masuk wallet yang dipantau, per bulan */
+    public function crypto(Request $request)
+    {
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $request->filled('month') ? Carbon::createFromFormat('!Y-m', $request->month) : now()->startOfMonth();
+        $range = [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()];
+        $me = $request->user()->id;
+
+        // Ambil transaksi wallet terbaru setelah halaman terkirim; hasilnya tampil saat halaman dibuka lagi
+        $wallets = WalletAddress::all();
+        if ($wallets->isNotEmpty()) {
+            defer(fn () => $wallets->each->syncMovements());
+        }
+
+        $transfers = UserTransfer::with(['sender', 'recipient'])
+            ->whereNotNull('coin')
+            ->where(fn ($q) => $q->where('sender_id', $me)->orWhere('recipient_id', $me))
+            ->whereBetween('created_at', $range)
+            ->get();
+        $movements = WalletMovement::with('wallet')
+            ->whereBetween('occurred_at', $range)
+            // kiriman Sakuria dari wallet yang dipantau sudah tercatat sebagai kiriman
+            ->whereNotIn('signature', UserTransfer::where('sender_id', $me)->whereNotNull('tx_signature')->pluck('tx_signature'))
+            ->get();
+
+        $entries = $transfers->map(function (UserTransfer $t) use ($me) {
+            $sent = $t->sender_id === $me;
+            $other = $sent ? $t->recipient : $t->sender;
+            $name = match (true) {
+                $sent && $t->to_address && ! $other?->solana_receive => substr($t->to_address, 0, 4) . '…' . substr($t->to_address, -4),
+                default => UserTransfer::maskName($other?->name),
+            };
+
+            return [
+                'at'      => $t->created_at,
+                'coin'    => $t->coin,
+                'amount'  => ($sent ? '-' : '') . $t->amount,
+                'title'   => ($sent ? 'Kirim ke ' : 'Terima dari ') . $name,
+                'sub'     => $t->tx_signature ? 'On-chain' . ($t->network !== 'mainnet' ? " ({$t->network})" : '') : 'Catatan',
+                'url'     => $t->explorerUrl(),
+                'counted' => ! $t->tx_signature || $t->network === 'mainnet', // SOL uji coba tidak bernilai
+            ];
+        })->concat($movements->map(fn (WalletMovement $m) => [
+            'at'      => $m->occurred_at,
+            'coin'    => $m->coin,
+            'amount'  => (string) $m->amount,
+            'title'   => ($m->amount < 0 ? 'Keluar dari ' : 'Masuk ke ') . ($m->wallet->label ?: 'wallet ' . $m->wallet->shortAddress()),
+            'sub'     => $m->failed ? 'Transaksi gagal, hanya biaya' : 'Wallet',
+            'url'     => 'https://explorer.solana.com/tx/' . $m->signature,
+            'counted' => true,
+        ]))->sortByDesc('at')->values();
+
+        $summary = [];
+        foreach ($entries->where('counted', true) as $e) {
+            $side = bccomp($e['amount'], '0', 10) < 0 ? 'out' : 'in';
+            $summary[$e['coin']][$side] = bcadd($summary[$e['coin']][$side] ?? '0', ltrim($e['amount'], '-'), 10);
+        }
+
+        return view('transactions.crypto', compact('entries', 'summary', 'month') + ['hasWallets' => $wallets->isNotEmpty()]);
     }
 
     public function create()

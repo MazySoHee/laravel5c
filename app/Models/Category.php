@@ -31,6 +31,7 @@ class Category extends Model
         'utensils' => 'Makan', 'car' => 'Kendaraan', 'shopping-cart' => 'Belanja', 'home' => 'Rumah',
         'lightbulb' => 'Listrik', 'smartphone' => 'Pulsa', 'graduation-cap' => 'Pendidikan', 'pill' => 'Kesehatan',
         'gamepad' => 'Hiburan', 'plane' => 'Liburan', 'shirt' => 'Pakaian', 'heart' => 'Donasi', 'equal' => 'Penyesuaian',
+        'arrow-left-right' => 'Transfer',
     ];
 
     /**
@@ -59,6 +60,13 @@ class Category extends Model
     public static function adjustment(string $type): self
     {
         return static::firstOrCreate(['name' => 'Penyesuaian Saldo', 'type' => $type], ['icon' => 'equal']);
+    }
+
+    /** Kategori sistem untuk kiriman antar pengguna; bisa untuk pengguna lain (penerima) */
+    public static function userTransfer(int $userId, string $type): self
+    {
+        return static::withoutGlobalScope('owner')
+            ->firstOrCreate(['user_id' => $userId, 'name' => 'Transfer Pengguna', 'type' => $type], ['icon' => 'arrow-left-right']);
     }
 
     public function transactions(): HasMany

@@ -9,10 +9,16 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
+    private const LOGIN_MAX_FAILS = 5;
+    private const LOGIN_LOCK_SECONDS = 15 * 60;
+
     public function showLogin()
     {
         return view('auth.login');
@@ -29,14 +35,94 @@ class AuthController extends Controller
             'pin.digits'     => 'PIN harus 6 digit angka.',
         ]);
 
+        // Kuota per nomor HP (bukan per IP): menahan tebak PIN dari banyak IP sekaligus
+        $key = 'login-phone:' . trim($data['phone']);
+        if (RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+
+            return back()->withErrors(['pin' => "Terlalu banyak PIN salah. Coba lagi dalam {$minutes} menit."])->onlyInput('phone');
+        }
+
         // PIN disimpan (ter-hash) di kolom password, jadi Auth bawaan Laravel bisa dipakai
         if (! Auth::attempt(['phone' => $data['phone'], 'password' => $data['pin']], $request->boolean('remember'))) {
+            RateLimiter::hit($key, self::LOGIN_LOCK_SECONDS);
+            if (RateLimiter::attempts($key) === self::LOGIN_MAX_FAILS) {
+                $this->notifyLockout($data['phone']);
+            }
+
             return back()->withErrors(['pin' => 'Nomor HP atau PIN salah.'])->onlyInput('phone');
         }
 
+        RateLimiter::clear($key);
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function showLock(Request $request)
+    {
+        // Sudah tidak terkunci (mis. tombol kembali), langsung ke Beranda
+        if (! $request->session()->get('pin_locked')) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.lock');
+    }
+
+    public function unlock(Request $request)
+    {
+        $data = $request->validate(['pin' => ['required', 'digits:6']], [
+            'pin.required' => 'PIN wajib diisi.',
+            'pin.digits'   => 'PIN harus 6 digit angka.',
+        ]);
+
+        // Kuota sama dengan login: layar kunci tidak boleh jadi jalan pintas menebak PIN
+        $user = $request->user();
+        $key = 'login-phone:' . $user->phone;
+        $locked = RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS);
+
+        if (! $locked && Hash::check($data['pin'], $user->password)) {
+            RateLimiter::clear($key);
+            $request->session()->forget('pin_locked');
+            $request->session()->put('pin_last_seen', now()->timestamp);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('dashboard'));
+        }
+
+        if (! $locked) {
+            RateLimiter::hit($key, self::LOGIN_LOCK_SECONDS);
+            if (! RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS)) {
+                return back()->withErrors(['pin' => 'PIN salah.']);
+            }
+            $this->notifyLockout($user->phone);
+        }
+
+        // Terlalu banyak salah: keluarkan sepenuhnya
+        $this->logout($request);
+        $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+
+        return redirect()->route('login')->withErrors(['pin' => "Terlalu banyak PIN salah. Coba lagi dalam {$minutes} menit."]);
+    }
+
+    /** Beri tahu pemilik akun bahwa akunnya dikunci; gagal kirim email tidak boleh menggagalkan login */
+    private function notifyLockout(string $phone): void
+    {
+        $user = User::where('phone', trim($phone))->whereNotNull('email_verified_at')->first();
+        if (! $user) {
+            return;
+        }
+
+        try {
+            Mail::raw(
+                "Halo {$user->name},\n\nAda " . self::LOGIN_MAX_FAILS . " kali percobaan masuk dengan PIN salah ke akun Sakuria-mu, "
+                . 'jadi akunmu dikunci sementara selama ' . (self::LOGIN_LOCK_SECONDS / 60) . " menit.\n\n"
+                . "Jika itu bukan kamu, segera ganti PIN di halaman Saya atau lewat Lupa PIN:\n" . route('password.request'),
+                fn ($m) => $m->to($user->email)->subject('Percobaan masuk mencurigakan di akun Sakuria')
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function showRegister()
@@ -198,6 +284,7 @@ class AuthController extends Controller
             function (User $user, string $pin) {
                 $user->forceFill(['password' => $pin])->setRememberToken(null); // putus sesi "ingat saya" lama
                 $user->save();
+                RateLimiter::clear('login-phone:' . $user->phone); // pemilik asli tidak ikut terkunci
             }
         );
 
@@ -206,6 +293,36 @@ class AuthController extends Controller
         }
 
         return redirect()->route('login')->with('success', 'PIN baru tersimpan. Silakan masuk.');
+    }
+
+    /** Hak portabilitas data (UU PDP): seluruh data akun dalam satu file JSON */
+    public function exportData(Request $request)
+    {
+        $user = $request->user();
+        // Filter eksplisit walau ada global scope BelongsToUser: file ini berisi seluruh data pengguna
+        $rows = fn (string $model) => $model::where('user_id', $user->id)->get()->map(fn ($m) => collect($m->toArray())->except(['user_id', 'receipt_path'])
+            ->when($m instanceof Transaction, fn ($c) => $c->put('has_receipt', (bool) $m->receipt_path)));
+
+        $data = [
+            'exported_at' => now()->toIso8601String(),
+            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'solana_address', 'solana_receive', 'created_at']),
+            'accounts' => $rows(\App\Models\Account::class),
+            'categories' => $rows(Category::class),
+            'transactions' => $rows(Transaction::class),
+            'transfers' => $rows(\App\Models\Transfer::class),
+            'recurring_transactions' => $rows(\App\Models\RecurringTransaction::class),
+            'savings_goals' => $rows(\App\Models\SavingsGoal::class),
+            'subscriptions' => $rows(\App\Models\Subscription::class),
+            'crypto_holdings' => $rows(\App\Models\CryptoHolding::class),
+            'wallet_addresses' => $rows(\App\Models\WalletAddress::class),
+            'payment_requests' => $rows(\App\Models\PaymentRequest::class),
+        ];
+
+        return response()->streamDownload(
+            fn () => print(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            'sakuria-data-' . now()->format('Y-m-d') . '.json',
+            ['Content-Type' => 'application/json; charset=UTF-8']
+        );
     }
 
     public function destroyAccount(Request $request)
@@ -220,8 +337,10 @@ class AuthController extends Controller
         Auth::logout();
 
         DB::transaction(function () use ($user) {
-            // Transaksi dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
+            // Transaksi, transaksi berulang, dan langganan dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
             Transaction::where('user_id', $user->id)->delete();
+            \App\Models\RecurringTransaction::where('user_id', $user->id)->delete();
+            \App\Models\Subscription::where('user_id', $user->id)->delete();
             $user->delete(); // akun, kategori, transfer ikut terhapus lewat cascadeOnDelete
         });
         \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory('receipts/' . $user->id);

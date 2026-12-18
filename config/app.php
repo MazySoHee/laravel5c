@@ -54,6 +54,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Email kontak yang tampil di Kebijakan Privasi dan Syarat & Ketentuan
+    'contact_email' => env('CONTACT_EMAIL'),
+
+    // Error baru dikirim ke email ini (maks. sekali per jam untuk error yang sama); kosong = hanya dicatat di log
+    'error_alert_email' => env('ERROR_ALERT_EMAIL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
