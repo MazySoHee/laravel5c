@@ -103,6 +103,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');
+    Route::view('/panduan', 'guide')->name('guide');
     Route::get('/email/verifikasi/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware('signed')->name('verification.verify');
     Route::post('/email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1,verification.send')->name('verification.send');
     Route::put('/saya/email', [AuthController::class, 'updateEmail'])->name('email.update')->middleware('throttle:5,1,email.update');

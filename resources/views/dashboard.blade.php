@@ -92,6 +92,7 @@
                 </li>
             @endforeach
         </ol>
+        <p class="list-sub" style="padding: 10px 0 12px"><a href="{{ route('guide') }}">Kenali semua fitur Sakuria</a></p>
     </section>
 @endif
 

@@ -24,7 +24,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Catat kiriman ke pengguna lain:** catat kiriman Rupiah atau crypto ke sesama pengguna Sakuria lewat nomor HP. Saldo dan aset kedua pengguna di Sakuria ikut berpindah, tetapi tidak ada uang sungguhan yang dikirim. Nama penerima disamarkan (misalnya "Budi S.").
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
 - **Impor CSV:** unggah transaksi dari file CSV berformat sama dengan ekspor (bisa diisi di Excel). Tanggal 2026-12-31 atau 31/12/2026, jumlah boleh memakai titik ribuan dan koma desimal, dan saldo akun ikut diperbarui. Bila ada satu baris salah, tidak ada yang diimpor dan nomor baris yang salah ditampilkan.
-- **Backup harian otomatis:** `php artisan sakuria:backup` (terjadwal tiap hari pukul 02:00 UTC) menyimpan dump database ke `storage/app/private/backups` dan mempertahankan 7 file terbaru. MySQL memakai `mysqldump` (atur `DB_DUMP_BINARY` di `.env`, misalnya `C:/xampp/mysql/bin/mysqldump.exe`). Pulihkan dengan `mysql -u root nama_database < file.sql`.
+- **Backup harian otomatis:** `php artisan sakuria:backup` (terjadwal tiap hari pukul 02:00 WITA) menyimpan dump database ke `storage/app/private/backups` dan mempertahankan 7 file terbaru. MySQL memakai `mysqldump` (atur `DB_DUMP_BINARY` di `.env`, misalnya `C:/xampp/mysql/bin/mysqldump.exe`). Pulihkan dengan `mysql -u root nama_database < file.sql`.
 - **Data contoh untuk demo:** `php artisan db:seed --class=DemoDataSeeder` mengisi ulang akun demo (081234567890 / PIN 123456) dengan 3 bulan transaksi, anggaran (satu sengaja terlampaui), utang-piutang, target tabungan, dan langganan. Tanggalnya mengikuti hari ini, dan data pengguna lain tidak disentuh.
 - **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
@@ -54,7 +54,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Pemantauan error bawaan:** error dicatat di log harian (`storage/logs/laravel-YYYY-MM-DD.log`) beserta ID pengguna dan nama rute, tanpa URL atau isi form. Bila `ERROR_ALERT_EMAIL` diisi, email peringatan dikirim maksimal sekali per jam untuk setiap error yang sama.
 
 **Tampilan**
-- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
+- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, halaman **Kenali Sakuria** (`/panduan`) yang memperkenalkan semua fitur per kelompok dengan tautan langsung, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
 - **Sembunyikan saldo:** tombol mata di Beranda mengganti semua nominal dengan `Rp ******` (pilihan diingat browser).
 - Menu **Saya** dikelompokkan (Keamanan, Keuangan, Data & Tampilan). Form email, PIN, dan wallet terlipat sampai dibuka, dan otomatis terbuka bila ada error.
@@ -65,6 +65,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 
 - PHP 8.3+ dan Laravel 13
 - MySQL (dipakai di pengembangan) atau SQLite (dipakai saat tes)
+- Zona waktu aplikasi **Asia/Makassar (WITA)**: menentukan tanggal "hari ini", batas bulan di laporan dan anggaran, serta jam tugas terjadwal
 - Blade + CSS biasa (`public/css/style.css`), tanpa langkah build front-end
 - `paragonie/sodium_compat` untuk verifikasi tanda tangan ed25519 (masuk dengan wallet); transaksi Solana (SOL, token SPL, memo) disusun langsung di PHP (`app/Support/Solana.php`), tanpa SDK JavaScript
 - `chillerlan/php-qrcode` untuk QR Solana Pay
