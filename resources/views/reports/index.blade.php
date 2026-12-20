@@ -8,6 +8,19 @@
     $rp = fn ($n) => ($n < 0 ? '-' : '') . 'Rp ' . number_format(abs($n), 0, ',', '.');
     $net = $monthIncome - $monthExpense;
     $maxCat = max($byCategory->max('total') ?? 0, 1);
+    $prevLabel = $prevMonth->translatedFormat('M');
+    // Perubahan vs bulan lalu: [teks, kelas]. $upIsBad: naik itu buruk (pengeluaran) atau baik (pemasukan)
+    $delta = function ($cur, $prev, $upIsBad = true) use ($prevLabel) {
+        if ($prev <= 0) {
+            return $cur > 0 ? ['baru, ' . $prevLabel . ' nihil', 't-muted'] : null;
+        }
+        $pct = (int) round(($cur - $prev) / $prev * 100);
+        if ($pct === 0) {
+            return ['sama dengan ' . $prevLabel, 't-muted'];
+        }
+
+        return [($pct > 0 ? 'naik ' : 'turun ') . abs($pct) . '% vs ' . $prevLabel, ($pct > 0) === $upIsBad ? 'is-expense' : 'is-income'];
+    };
 @endphp
 
 {{-- Pilih bulan --}}
@@ -23,16 +36,26 @@
     <div class="chip">
         <div class="chip-label">Pemasukan</div>
         <span class="amount is-income">{{ $rp($monthIncome) }}</span>
+        @if ($d = $delta($monthIncome, $prevIncome, false)) <span class="chip-delta {{ $d[1] }}">{{ $d[0] }}</span> @endif
     </div>
     <div class="chip">
         <div class="chip-label">Pengeluaran</div>
         <span class="amount is-expense">{{ $rp($monthExpense) }}</span>
+        @if ($d = $delta($monthExpense, $prevExpense)) <span class="chip-delta {{ $d[1] }}">{{ $d[0] }}</span> @endif
     </div>
     <div class="chip">
         <div class="chip-label">Selisih</div>
         <span class="amount {{ $net < 0 ? 'is-expense' : '' }}">{{ $rp($net) }}</span>
     </div>
 </div>
+
+@if ($biggestRise)
+    <div class="panel budget-alert is-warn" role="note" style="margin-bottom: 12px">
+        <x-icon name="alert-circle" size="18" />
+        <span>Pengeluaran <strong>{{ $biggestRise['name'] }}</strong> naik {{ $rp($biggestRise['total'] - $biggestRise['prev']) }}
+            dibanding {{ $prevMonth->translatedFormat('F') }} ({{ $rp($biggestRise['prev']) }} → {{ $rp($biggestRise['total']) }}).</span>
+    </div>
+@endif
 
 {{-- Pengeluaran per kategori: batang horizontal berurutan, satu warna --}}
 <section class="panel chart-card" aria-labelledby="cat-title">
@@ -51,6 +74,7 @@
                     <div class="hbar-track" aria-hidden="true">
                         <span class="hbar-fill" style="width: {{ max(round($row['total'] / $maxCat * 100, 1), 1) }}%"></span>
                     </div>
+                    @if ($d = $delta($row['total'], $row['prev'])) <span class="chip-delta {{ $d[1] }}">{{ $d[0] }}</span> @endif
                 </li>
             @endforeach
         </ul>

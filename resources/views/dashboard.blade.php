@@ -8,18 +8,58 @@
     $rp = fn ($n) => ($n < 0 ? '-' : '') . 'Rp ' . number_format(abs($n), 0, ',', '.');
 @endphp
 
-<header class="home-head">
-    <div>
+{{-- Kepala biru: saldo + aksi cepat, lalu kartu menu yang menumpuk di bawahnya --}}
+<section class="hero" aria-label="Ringkasan saldo">
+    <div class="hero-top">
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
-        <h1 class="home-title">Sakuria</h1>
+        <div class="head-actions">
+            <button type="button" class="hero-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
+                <x-icon name="eye" size="20" data-eye="show" />
+                <x-icon name="eye-off" size="20" data-eye="hide" hidden />
+            </button>
+            <a href="{{ route('profile') }}" class="hero-btn" aria-label="Profil"><x-icon name="user" size="20" /></a>
+        </div>
     </div>
-    <div class="head-actions">
-        <button type="button" class="round-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
-            <x-icon name="eye" size="20" />
-        </button>
-        <a href="{{ route('profile') }}" class="round-btn" aria-label="Profil"><x-icon name="user" size="20" /></a>
+    <div class="hero-label">Total Saldo</div>
+    <div class="hero-value money">{{ $rp($totalBalance) }}</div>
+    <div class="hero-month">
+        <span>Masuk <strong class="money">{{ $rp($monthlyIncome) }}</strong></span>
+        <span>Keluar <strong class="money">{{ $rp($monthlyExpense) }}</strong></span>
+        <span class="sr-only">Selisih {{ $rp($netMonth) }}</span>
     </div>
-</header>
+
+    <nav class="hero-actions" aria-label="Aksi cepat">
+        @foreach ([
+            [route('transactions.create', ['type' => 'income']), 'arrow-up-circle', 'Pemasukan'],
+            [route('transactions.create', ['type' => 'expense']), 'arrow-down-circle', 'Pengeluaran'],
+            [route('transfers.create'), 'repeat', 'Transfer'],
+            [route('user-transfers.create'), 'arrow-left-right', 'Kirim'],
+        ] as [$url, $icon, $label])
+            <a href="{{ $url }}" class="hero-action">
+                <span class="hero-action-icon" aria-hidden="true"><x-icon :name="$icon" size="24" /></span>
+                {{ $label }}
+            </a>
+        @endforeach
+    </nav>
+</section>
+
+<nav class="panel menu-grid" aria-label="Menu">
+    @foreach ([
+        [route('accounts.index'), 'wallet', 'Akun', 'blue'],
+        [route('crypto.index'), 'trending-up', 'Crypto', 'orange'],
+        [route('budgets.index'), 'target', 'Anggaran', 'green'],
+        [route('reports.index'), 'bar-chart', 'Laporan', 'blue'],
+        [route('goals.index'), 'landmark', 'Tabungan', 'green'],
+        [route('subscriptions.index'), 'repeat', 'Langganan', 'orange'],
+        [route('recurring.index'), 'list', 'Berulang', 'blue'],
+        [route('categories.index'), 'tag', 'Kategori', 'green'],
+    ] as [$url, $icon, $label, $tone])
+        <a href="{{ $url }}" class="menu-item">
+            <span class="menu-icon is-{{ $tone }}" aria-hidden="true"><x-icon :name="$icon" size="24" /></span>
+            {{ $label }}
+        </a>
+    @endforeach
+</nav>
 
 @php
     $user = auth()->user();
@@ -55,22 +95,6 @@
     </section>
 @endif
 
-<section class="panel summary" aria-label="Ringkasan saldo">
-    <div class="summary-label">Total Saldo</div>
-    <div class="summary-value money">{{ $rp($totalBalance) }}</div>
-    <ul class="summary-rows">
-        <li><span>Masuk {{ now()->translatedFormat('F') }}</span><span class="amount is-income money">{{ $rp($monthlyIncome) }}</span></li>
-        <li><span>Keluar {{ now()->translatedFormat('F') }}</span><span class="amount is-expense money">{{ $rp($monthlyExpense) }}</span></li>
-        <li><span>Selisih</span><span class="amount money">{{ $rp($netMonth) }}</span></li>
-    </ul>
-</section>
-
-<nav class="pills" aria-label="Aksi cepat">
-    <a href="{{ route('transactions.create', ['type' => 'income']) }}" class="pill"><x-icon name="arrow-up-circle" size="18" class="is-income" /> Pemasukan</a>
-    <a href="{{ route('transactions.create', ['type' => 'expense']) }}" class="pill"><x-icon name="arrow-down-circle" size="18" class="is-expense" /> Pengeluaran</a>
-    <a href="{{ route('transfers.create') }}" class="pill"><x-icon name="repeat" size="18" /> Transfer</a>
-    <a href="{{ route('reports.index') }}" class="pill"><x-icon name="bar-chart" size="18" /> Laporan</a>
-</nav>
 
 @unless ($onboarding || auth()->user()->hasVerifiedEmail())
     <a href="{{ route('profile') }}" class="panel budget-alert is-warn">
@@ -106,6 +130,29 @@
     </span>
     <x-icon name="chevron-right" size="18" />
 </a>
+
+@if ($upcomingSubs->isNotEmpty())
+    <a href="{{ route('subscriptions.index') }}" class="panel budget-alert is-warn">
+        <x-icon name="repeat" size="20" />
+        <span class="list-body">
+            <span class="list-title">{{ $upcomingSubs->count() }} langganan ditagih minggu ini</span>
+            <span class="list-sub">{{ $upcomingSubs->pluck('name')->join(', ') }} · total <span class="money">{{ $rp($upcomingSubs->sum('amount')) }}</span></span>
+        </span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endif
+
+@if ($cryptoValue !== null)
+    <a href="{{ route('crypto.index') }}" class="panel budget-alert">
+        <x-icon name="trending-up" size="20" />
+        <span class="list-body">
+            <span class="list-title">Aset Crypto</span>
+            <span class="list-sub">Tidak termasuk Total Saldo</span>
+        </span>
+        <span class="amount money">{{ $rp($cryptoValue) }}</span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endif
 
 <div class="section-head">
     <h2 class="section-title">Kartu Saya</h2>
@@ -151,7 +198,14 @@
         var btn = document.getElementById('money-toggle');
         var root = document.querySelector('.app-main');
         function apply(hidden) {
-            root.classList.toggle('is-hidden-money', hidden);
+            // Nominal asli disimpan di data-real, diganti bintang saat disembunyikan
+            root.querySelectorAll('.money').forEach(function (el) {
+                if (el.dataset.real === undefined) el.dataset.real = el.textContent;
+                el.textContent = hidden ? 'Rp ******' : el.dataset.real;
+            });
+            // SVG tidak punya properti .hidden, jadi pakai atribut
+            btn.querySelector('[data-eye="show"]').toggleAttribute('hidden', hidden);
+            btn.querySelector('[data-eye="hide"]').toggleAttribute('hidden', !hidden);
             btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
             btn.setAttribute('aria-label', hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo');
         }

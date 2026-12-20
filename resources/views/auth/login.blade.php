@@ -32,5 +32,27 @@
     <button type="submit" class="btn btn-block">Masuk</button>
 </form>
 
+<div class="auth-form">
+    <p class="hint" style="text-align: center; margin-bottom: 10px">atau</p>
+    <button type="button" class="btn btn-ghost btn-block" id="wallet-login"><x-icon name="wallet" size="18" /> Masuk dengan Wallet Solana</button>
+    <div class="error-text" id="wallet-error" role="alert"></div>
+    <p class="hint">Untuk wallet yang sudah ditautkan di menu Saya. Kamu hanya menandatangani pesan, tidak ada transaksi atau biaya.</p>
+    <p class="hint"><strong>Sakuria tidak akan pernah meminta seed phrase (12/24 kata) atau private key wallet-mu.</strong> Siapa pun yang memintanya, termasuk yang mengaku dari Sakuria, adalah penipu.</p>
+</div>
+
+@include('partials.solana-sign')
+<script>
+    document.getElementById('wallet-login').addEventListener('click', async function () {
+        var btn = this, err = document.getElementById('wallet-error');
+        btn.disabled = true; err.textContent = '';
+        try {
+            location.href = (await sakuriaSolana('login', '{{ route('wallet.login') }}')).redirect;
+        } catch (e) {
+            err.textContent = e.message;
+            btn.disabled = false;
+        }
+    });
+</script>
+
 <p class="auth-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar</a></p>
 @endsection

@@ -98,4 +98,28 @@ class BudgetReportTest extends TestCase
         $this->get(route('reports.index', ['month' => now()->subMonths(2)->format('Y-m')]))->assertOk()->assertSee('Rp 5.000');
         $this->get(route('reports.index', ['month' => 'bukan-bulan']))->assertSessionHasErrors('month');
     }
+
+    public function test_report_compares_with_previous_month(): void
+    {
+        $this->travelTo('2026-12-15');
+        $this->spend('Makan & Minum', 100000, '2026-11-10');
+        $this->spend('Transportasi', 50000, '2026-11-10');
+        $this->spend('Gaji', 1000000, '2026-11-01', 'income');
+        $this->spend('Makan & Minum', 130000);
+        $this->spend('Transportasi', 40000);
+        Category::create(['name' => 'Hiburan', 'type' => 'expense', 'icon' => 'gamepad']);
+        $this->spend('Hiburan', 20000);
+        $this->spend('Gaji', 1000000, type: 'income');
+
+        // Pengeluaran 150.000 -> 190.000 = naik 27%; pemasukan sama
+        $this->get(route('reports.index'))->assertOk()
+            ->assertSee('naik 27% vs Nov')
+            ->assertSee('sama dengan Nov')
+            ->assertSeeInOrder(['Makan &amp; Minum', 'naik 30% vs Nov', 'Transportasi', 'turun 20% vs Nov', 'Hiburan', 'baru, Nov nihil'], false)
+            ->assertSee('naik Rp 30.000', false);
+
+        // Bulan tanpa data pembanding: tidak ada perbandingan
+        $this->get(route('reports.index', ['month' => '2026-11']))->assertOk()
+            ->assertDontSee('vs Okt')->assertDontSee('naik Rp');
+    }
 }

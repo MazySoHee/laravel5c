@@ -8,6 +8,8 @@
     $activeFilters = collect(request()->only(['q', 'month', 'type', 'account_id', 'category_id']))->filter()->count();
 @endphp
 
+@include('transactions._tabs')
+
 {{-- Ringkasan (mengikuti filter yang aktif) --}}
 <section class="chips" aria-label="Ringkasan sesuai filter">
     <div class="chip">
@@ -75,6 +77,9 @@
         </div>
         <a href="{{ route('transactions.export', request()->query()) }}" class="btn btn-ghost btn-block" download>
             <x-icon name="list" size="18" /> Unduh CSV (sesuai filter)
+        </a>
+        <a href="{{ route('transactions.import') }}" class="btn btn-ghost btn-block" style="margin-top: 8px">
+            <x-icon name="download" size="18" /> Impor CSV
         </a>
     </form>
 </details>
