@@ -7,6 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\PaymentRequestController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\ReportController;
@@ -111,6 +112,9 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::post('/saya/2fa', [TwoFactorController::class, 'start'])->name('two-factor.start')->middleware('throttle:5,1,two-factor.start');
     Route::post('/saya/2fa/konfirmasi', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm')->middleware('throttle:5,1,two-factor.confirm');
     Route::post('/saya/2fa/batal', [TwoFactorController::class, 'cancel'])->name('two-factor.cancel');
+    Route::post('/saya/2fa/kode-cadangan', [TwoFactorController::class, 'regenerateCodes'])->name('two-factor.codes')->middleware('throttle:5,1,two-factor.codes');
+    Route::get('/saya/perangkat', [DeviceController::class, 'index'])->name('devices.index');
+    Route::delete('/saya/perangkat', [DeviceController::class, 'destroyOthers'])->name('devices.destroy-others')->middleware('throttle:5,1,devices.destroy-others');
     Route::delete('/saya/2fa', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy')->middleware('throttle:5,1,two-factor.destroy');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
     Route::get('/saya/ekspor-data', [AuthController::class, 'exportData'])->name('account.export')->middleware('throttle:3,1,account.export');

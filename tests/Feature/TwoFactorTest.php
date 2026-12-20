@@ -139,6 +139,21 @@ class TwoFactorTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_regenerate_recovery_codes_requires_pin_and_replaces_old_ones(): void
+    {
+        $user = $this->userWith2fa();
+        $this->actingAs($user);
+
+        $this->post(route('two-factor.codes'), ['tfa_codes_pin' => '000000'])->assertSessionHasErrors('tfa_codes_pin');
+        $this->assertSame(['aaaaa-11111', 'bbbbb-22222'], $user->fresh()->two_factor_recovery_codes);
+
+        $this->post(route('two-factor.codes'), ['tfa_codes_pin' => '123456'])->assertSessionHas('recovery_codes');
+        $codes = $user->fresh()->two_factor_recovery_codes;
+        $this->assertCount(8, $codes);
+        $this->assertNotContains('aaaaa-11111', $codes);
+        $this->get(route('profile'))->assertSee($codes[0]);
+    }
+
     public function test_disable_requires_pin(): void
     {
         $user = $this->userWith2fa();

@@ -90,7 +90,7 @@
 
 @php
     $tfaSetup = session('two_factor_setup');
-    $openTfa = $tfaSetup || session('recovery_codes') || $errors->hasAny(['tfa_pin', 'tfa_code', 'tfa_off_pin']);
+    $openTfa = $tfaSetup || session('recovery_codes') || $errors->hasAny(['tfa_pin', 'tfa_code', 'tfa_off_pin', 'tfa_codes_pin']);
 @endphp
 <details class="menu-details" id="2fa" @if ($openTfa) open @endif>
     <summary class="list-item">
@@ -109,6 +109,18 @@
 
     @if ($user->two_factor_confirmed_at)
         <p class="hint menu-note">Setiap masuk (dengan PIN maupun wallet), Sakuria meminta kode dari aplikasi authenticator. Sisa kode cadangan: {{ count($user->two_factor_recovery_codes ?? []) }}.</p>
+        <form action="{{ route('two-factor.codes') }}" method="POST" style="margin-bottom: 16px"
+              onsubmit="return confirm('Buat kode cadangan baru? Kode lama langsung tidak berlaku.')">
+            @csrf
+            <div class="field">
+                <label class="label" for="tfa_codes_pin">PIN saat ini</label>
+                <input class="input input-pin @error('tfa_codes_pin') is-invalid @enderror" type="password" name="tfa_codes_pin" id="tfa_codes_pin"
+                       inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••" autocomplete="current-password"
+                       @error('tfa_codes_pin') aria-invalid="true" aria-describedby="tfa_codes_pin-error" @enderror>
+                @error('tfa_codes_pin') <div class="error-text" id="tfa_codes_pin-error">{{ $message }}</div> @enderror
+            </div>
+            <button type="submit" class="btn btn-ghost btn-block">Buat Kode Cadangan Baru</button>
+        </form>
         <form action="{{ route('two-factor.destroy') }}" method="POST" onsubmit="return confirm('Matikan verifikasi dua langkah?')">
             @csrf
             @method('DELETE')
@@ -219,6 +231,11 @@
     @endif
     </div>
 </details>
+<a href="{{ route('devices.index') }}" class="list-item">
+    <span class="cat-icon" aria-hidden="true"><x-icon name="smartphone" /></span>
+    <span class="list-body"><span class="list-title">Perangkat Masuk</span><span class="list-sub">Lihat dan keluarkan perangkat lain</span></span>
+    <x-icon name="chevron-right" size="18" />
+</a>
 </div>
 
 <div class="section-head"><h2 class="section-title">Keuangan</h2></div>

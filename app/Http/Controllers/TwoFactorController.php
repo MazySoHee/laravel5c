@@ -97,7 +97,7 @@ class TwoFactorController extends Controller
             return back()->withErrors(['tfa_code' => 'Kode salah. Pastikan jam HP sudah otomatis, lalu coba kode terbaru.']);
         }
 
-        $codes = collect(range(1, 8))->map(fn () => Str::lower(Str::random(5).'-'.Str::random(5)))->all();
+        $codes = self::newCodes();
         $request->user()->forceFill([
             'two_factor_secret' => $secret,
             'two_factor_recovery_codes' => $codes,
@@ -106,6 +106,28 @@ class TwoFactorController extends Controller
         $request->session()->forget('two_factor_setup');
 
         return back()->with('success', '2FA aktif. Simpan kode cadangan di bawah.')->with('recovery_codes', $codes);
+    }
+
+    /** Ganti semua kode cadangan (yang lama langsung tidak berlaku) */
+    public function regenerateCodes(Request $request)
+    {
+        $request->validate(['tfa_codes_pin' => ['required', 'current_password']], [
+            'tfa_codes_pin.required' => 'Masukkan PIN untuk membuat kode cadangan baru.',
+            'tfa_codes_pin.current_password' => 'PIN salah.',
+        ]);
+        if (! $request->user()->two_factor_confirmed_at) {
+            return back();
+        }
+
+        $codes = self::newCodes();
+        $request->user()->forceFill(['two_factor_recovery_codes' => $codes])->save();
+
+        return back()->with('success', 'Kode cadangan baru dibuat. Kode lama sudah tidak berlaku.')->with('recovery_codes', $codes);
+    }
+
+    private static function newCodes(): array
+    {
+        return collect(range(1, 8))->map(fn () => Str::lower(Str::random(5).'-'.Str::random(5)))->all();
     }
 
     public function cancel(Request $request)
