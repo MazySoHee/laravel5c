@@ -71,7 +71,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Makassar', // WITA (UTC+8): menentukan today(), batas bulan, dan jam tugas terjadwal
 
     /*
     |--------------------------------------------------------------------------
