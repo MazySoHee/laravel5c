@@ -180,6 +180,13 @@
         </a>
     </li>
     <li>
+        <a href="{{ route('debts.index') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="banknote" /></span>
+            <span class="list-body"><span class="list-title">Utang & Piutang</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <a href="{{ route('subscriptions.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
             <span class="list-body"><span class="list-title">Langganan</span></span>

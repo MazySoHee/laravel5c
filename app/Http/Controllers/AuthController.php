@@ -2,9 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Account;
 use App\Models\Category;
+use App\Models\CryptoHolding;
+use App\Models\Debt;
+use App\Models\PaymentRequest;
+use App\Models\RecurringTransaction;
+use App\Models\SavingsGoal;
+use App\Models\Subscription;
 use App\Models\Transaction;
+use App\Models\Transfer;
 use App\Models\User;
+use App\Models\WalletAddress;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,10 +22,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
     private const LOGIN_MAX_FAILS = 5;
+
     private const LOGIN_LOCK_SECONDS = 15 * 60;
 
     public function showLogin()
@@ -28,15 +39,15 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'phone' => ['required', 'string'],
-            'pin'   => ['required', 'digits:6'],
+            'pin' => ['required', 'digits:6'],
         ], [
             'phone.required' => 'Nomor HP wajib diisi.',
-            'pin.required'   => 'PIN wajib diisi.',
-            'pin.digits'     => 'PIN harus 6 digit angka.',
+            'pin.required' => 'PIN wajib diisi.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
         ]);
 
         // Kuota per nomor HP (bukan per IP): menahan tebak PIN dari banyak IP sekaligus
-        $key = 'login-phone:' . trim($data['phone']);
+        $key = 'login-phone:'.trim($data['phone']);
         if (RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS)) {
             $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
 
@@ -73,12 +84,12 @@ class AuthController extends Controller
     {
         $data = $request->validate(['pin' => ['required', 'digits:6']], [
             'pin.required' => 'PIN wajib diisi.',
-            'pin.digits'   => 'PIN harus 6 digit angka.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
         ]);
 
         // Kuota sama dengan login: layar kunci tidak boleh jadi jalan pintas menebak PIN
         $user = $request->user();
-        $key = 'login-phone:' . $user->phone;
+        $key = 'login-phone:'.$user->phone;
         $locked = RateLimiter::tooManyAttempts($key, self::LOGIN_MAX_FAILS);
 
         if (! $locked && Hash::check($data['pin'], $user->password)) {
@@ -115,9 +126,9 @@ class AuthController extends Controller
 
         try {
             Mail::raw(
-                "Halo {$user->name},\n\nAda " . self::LOGIN_MAX_FAILS . " kali percobaan masuk dengan PIN salah ke akun Sakuria-mu, "
-                . 'jadi akunmu dikunci sementara selama ' . (self::LOGIN_LOCK_SECONDS / 60) . " menit.\n\n"
-                . "Jika itu bukan kamu, segera ganti PIN di halaman Saya atau lewat Lupa PIN:\n" . route('password.request'),
+                "Halo {$user->name},\n\nAda ".self::LOGIN_MAX_FAILS.' kali percobaan masuk dengan PIN salah ke akun Sakuria-mu, '
+                .'jadi akunmu dikunci sementara selama '.(self::LOGIN_LOCK_SECONDS / 60)." menit.\n\n"
+                ."Jika itu bukan kamu, segera ganti PIN di halaman Saya atau lewat Lupa PIN:\n".route('password.request'),
                 fn ($m) => $m->to($user->email)->subject('Percobaan masuk mencurigakan di akun Sakuria')
             );
         } catch (\Throwable $e) {
@@ -133,28 +144,28 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name'  => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'pin'   => ['required', 'digits:6', 'confirmed'],
+            'pin' => ['required', 'digits:6', 'confirmed'],
         ], [
-            'name.required'  => 'Nama wajib diisi.',
+            'name.required' => 'Nama wajib diisi.',
             'phone.required' => 'Nomor HP wajib diisi.',
-            'phone.regex'    => 'Nomor HP harus diawali 08 dan berisi 10–13 angka.',
-            'phone.unique'   => 'Nomor HP ini sudah terdaftar.',
+            'phone.regex' => 'Nomor HP harus diawali 08 dan berisi 10–13 angka.',
+            'phone.unique' => 'Nomor HP ini sudah terdaftar.',
             'email.required' => 'Email wajib diisi (dipakai jika lupa PIN).',
-            'email.email'    => 'Format email tidak valid.',
-            'email.unique'   => 'Email ini sudah terdaftar.',
-            'pin.required'   => 'PIN wajib diisi.',
-            'pin.digits'     => 'PIN harus 6 digit angka.',
-            'pin.confirmed'  => 'Konfirmasi PIN tidak cocok.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah terdaftar.',
+            'pin.required' => 'PIN wajib diisi.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
+            'pin.confirmed' => 'Konfirmasi PIN tidak cocok.',
         ]);
 
         $user = DB::transaction(function () use ($data) {
             $user = User::create([
-                'name'     => $data['name'],
-                'phone'    => $data['phone'],
-                'email'    => $data['email'],
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'email' => $data['email'],
                 'password' => $data['pin'], // di-hash otomatis oleh cast 'hashed'
             ]);
             $user->categories()->createMany(Category::DEFAULTS);
@@ -173,14 +184,14 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'current_pin' => ['required', 'current_password'],
-            'pin'         => ['required', 'digits:6', 'confirmed', 'different:current_pin'],
+            'pin' => ['required', 'digits:6', 'confirmed', 'different:current_pin'],
         ], [
-            'current_pin.required'         => 'PIN lama wajib diisi.',
+            'current_pin.required' => 'PIN lama wajib diisi.',
             'current_pin.current_password' => 'PIN lama salah.',
-            'pin.required'                 => 'PIN baru wajib diisi.',
-            'pin.digits'                   => 'PIN harus 6 digit angka.',
-            'pin.confirmed'                => 'Konfirmasi PIN tidak cocok.',
-            'pin.different'                => 'PIN baru harus berbeda dari PIN lama.',
+            'pin.required' => 'PIN baru wajib diisi.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
+            'pin.confirmed' => 'Konfirmasi PIN tidak cocok.',
+            'pin.different' => 'PIN baru harus berbeda dari PIN lama.',
         ]);
 
         $request->user()->update(['password' => $data['pin']]); // di-hash otomatis oleh cast 'hashed'
@@ -192,13 +203,13 @@ class AuthController extends Controller
     {
         // PIN wajib: email menentukan siapa yang bisa me-reset PIN, jadi jangan bisa diganti tanpa PIN
         $data = $request->validate([
-            'email'       => ['required', 'email', 'max:255', 'unique:users,email,' . $request->user()->id],
-            'email_pin'   => ['required', 'current_password'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+            'email_pin' => ['required', 'current_password'],
         ], [
-            'email.required'             => 'Email wajib diisi.',
-            'email.email'                => 'Format email tidak valid.',
-            'email.unique'               => 'Email ini sudah dipakai akun lain.',
-            'email_pin.required'         => 'Masukkan PIN untuk menyimpan email.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah dipakai akun lain.',
+            'email_pin.required' => 'Masukkan PIN untuk menyimpan email.',
             'email_pin.current_password' => 'PIN salah.',
         ]);
 
@@ -250,7 +261,7 @@ class AuthController extends Controller
     {
         $request->validate(['email' => ['required', 'email']], [
             'email.required' => 'Email wajib diisi.',
-            'email.email'    => 'Format email tidak valid.',
+            'email.email' => 'Format email tidak valid.',
         ]);
 
         // Hanya email terverifikasi: email salah ketik tidak boleh bisa mengambil alih akun
@@ -272,10 +283,10 @@ class AuthController extends Controller
         $data = $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'pin'   => ['required', 'digits:6', 'confirmed'],
+            'pin' => ['required', 'digits:6', 'confirmed'],
         ], [
-            'pin.required'  => 'PIN baru wajib diisi.',
-            'pin.digits'    => 'PIN harus 6 digit angka.',
+            'pin.required' => 'PIN baru wajib diisi.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
             'pin.confirmed' => 'Konfirmasi PIN tidak cocok.',
         ]);
 
@@ -284,7 +295,7 @@ class AuthController extends Controller
             function (User $user, string $pin) {
                 $user->forceFill(['password' => $pin])->setRememberToken(null); // putus sesi "ingat saya" lama
                 $user->save();
-                RateLimiter::clear('login-phone:' . $user->phone); // pemilik asli tidak ikut terkunci
+                RateLimiter::clear('login-phone:'.$user->phone); // pemilik asli tidak ikut terkunci
             }
         );
 
@@ -306,21 +317,22 @@ class AuthController extends Controller
         $data = [
             'exported_at' => now()->toIso8601String(),
             'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'solana_address', 'solana_receive', 'created_at']),
-            'accounts' => $rows(\App\Models\Account::class),
+            'accounts' => $rows(Account::class),
             'categories' => $rows(Category::class),
             'transactions' => $rows(Transaction::class),
-            'transfers' => $rows(\App\Models\Transfer::class),
-            'recurring_transactions' => $rows(\App\Models\RecurringTransaction::class),
-            'savings_goals' => $rows(\App\Models\SavingsGoal::class),
-            'subscriptions' => $rows(\App\Models\Subscription::class),
-            'crypto_holdings' => $rows(\App\Models\CryptoHolding::class),
-            'wallet_addresses' => $rows(\App\Models\WalletAddress::class),
-            'payment_requests' => $rows(\App\Models\PaymentRequest::class),
+            'transfers' => $rows(Transfer::class),
+            'recurring_transactions' => $rows(RecurringTransaction::class),
+            'savings_goals' => $rows(SavingsGoal::class),
+            'debts' => $rows(Debt::class),
+            'subscriptions' => $rows(Subscription::class),
+            'crypto_holdings' => $rows(CryptoHolding::class),
+            'wallet_addresses' => $rows(WalletAddress::class),
+            'payment_requests' => $rows(PaymentRequest::class),
         ];
 
         return response()->streamDownload(
-            fn () => print(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
-            'sakuria-data-' . now()->format('Y-m-d') . '.json',
+            fn () => print (json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            'sakuria-data-'.now()->format('Y-m-d').'.json',
             ['Content-Type' => 'application/json; charset=UTF-8']
         );
     }
@@ -339,11 +351,11 @@ class AuthController extends Controller
         DB::transaction(function () use ($user) {
             // Transaksi, transaksi berulang, dan langganan dihapus dulu: kategori dilindungi restrictOnDelete, jadi cascade dari user bisa gagal
             Transaction::where('user_id', $user->id)->delete();
-            \App\Models\RecurringTransaction::where('user_id', $user->id)->delete();
-            \App\Models\Subscription::where('user_id', $user->id)->delete();
+            RecurringTransaction::where('user_id', $user->id)->delete();
+            Subscription::where('user_id', $user->id)->delete();
             $user->delete(); // akun, kategori, transfer ikut terhapus lewat cascadeOnDelete
         });
-        \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory('receipts/' . $user->id);
+        Storage::disk('local')->deleteDirectory('receipts/'.$user->id);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -1,23 +1,25 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\TransferController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\RecurringTransactionController;
-use App\Http\Controllers\SavingsGoalController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CryptoHoldingController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DebtController;
 use App\Http\Controllers\PaymentRequestController;
+use App\Http\Controllers\RecurringTransactionController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\SolanaSendController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
 use App\Http\Controllers\WalletLoginController;
+use App\Http\Middleware\PinLock;
+use Illuminate\Support\Facades\Route;
 
 Route::view('/privasi', 'privacy')->name('privacy');
 Route::view('/syarat', 'terms')->name('terms');
@@ -52,7 +54,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Halaman yang wajib login
-Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function () {
+Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('accounts', AccountController::class);
     Route::get('/transactions/{transaction}/struk', [TransactionController::class, 'receipt'])->name('transactions.receipt');
@@ -68,6 +70,8 @@ Route::middleware(['auth', \App\Http\Middleware\PinLock::class])->group(function
     Route::delete('/crypto/wallet/{wallet}', [WalletAddressController::class, 'destroy'])->name('wallets.destroy');
     Route::resource('subscriptions', SubscriptionController::class)->except('show');
     Route::post('/goals/{goal}/setor', [SavingsGoalController::class, 'deposit'])->name('goals.deposit');
+    Route::resource('utang', DebtController::class)->except('show')->names('debts')->parameters(['utang' => 'debt']);
+    Route::post('/utang/{debt}/lunas', [DebtController::class, 'togglePaid'])->name('debts.paid');
     Route::resource('recurring', RecurringTransactionController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::resource('transfers', TransferController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::get('/kirim', [UserTransferController::class, 'index'])->name('user-transfers.index');
