@@ -413,6 +413,7 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
 }
 .chip-label { font-size: 12px; color: var(--muted); }
+.chip-delta { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; } /* perubahan vs bulan lalu */
 .chip .amount { display: block; font-size: 15px; overflow-wrap: anywhere; white-space: normal; }
 
 .filters { margin-bottom: 12px; }
