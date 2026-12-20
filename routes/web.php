@@ -12,6 +12,7 @@ use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\SolanaSendController;
+use App\Http\Controllers\SplitBillController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
@@ -72,6 +73,8 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::post('/goals/{goal}/setor', [SavingsGoalController::class, 'deposit'])->name('goals.deposit');
     Route::resource('utang', DebtController::class)->except('show')->names('debts')->parameters(['utang' => 'debt']);
     Route::post('/utang/{debt}/lunas', [DebtController::class, 'togglePaid'])->name('debts.paid');
+    Route::get('/patungan', [SplitBillController::class, 'create'])->name('split-bills.create');
+    Route::post('/patungan', [SplitBillController::class, 'store'])->name('split-bills.store');
     Route::resource('recurring', RecurringTransactionController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::resource('transfers', TransferController::class)->only(['index', 'create', 'store', 'destroy']);
     Route::get('/kirim', [UserTransferController::class, 'index'])->name('user-transfers.index');

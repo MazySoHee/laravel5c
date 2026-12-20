@@ -50,4 +50,5 @@
 @endif
 
 <a href="{{ route('debts.create') }}" class="btn btn-block" style="margin-top: 16px"><x-icon name="plus" size="18" /> Catat Utang/Piutang</a>
+<a href="{{ route('split-bills.create') }}" class="btn btn-ghost btn-block" style="margin-top: 10px"><x-icon name="utensils" size="18" /> Patungan (Bagi Rata)</a>
 @endsection
