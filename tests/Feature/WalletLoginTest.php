@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,11 +32,11 @@ class WalletLoginTest extends TestCase
         }
         $out = '';
         while (bccomp($n, '0') > 0) {
-            $out = $alphabet[(int) bcmod($n, '58')] . $out;
+            $out = $alphabet[(int) bcmod($n, '58')].$out;
             $n = bcdiv($n, '58', 0);
         }
 
-        return [str_repeat('1', strspn($pub, "\0")) . $out, sodium_crypto_sign_secretkey($kp)];
+        return [str_repeat('1', strspn($pub, "\0")).$out, sodium_crypto_sign_secretkey($kp)];
     }
 
     /** Minta pesan dari server lalu tandatangani seperti wallet */
@@ -69,6 +70,21 @@ class WalletLoginTest extends TestCase
             ->assertOk()->assertJson(['redirect' => route('dashboard')]);
         $this->assertAuthenticatedAs($this->user);
         $this->get(route('dashboard'))->assertOk(); // tidak tertahan layar kunci PIN
+    }
+
+    public function test_wallet_login_still_asks_two_factor_code(): void
+    {
+        [$address, $secret] = $this->wallet();
+        $totp = Totp::secret();
+        $this->user->forceFill(['solana_address' => $address, 'two_factor_secret' => $totp, 'two_factor_confirmed_at' => now()])->save();
+
+        $this->postJson(route('wallet.login'), ['address' => $address, 'signature' => $this->sign('login', $address, $secret)])
+            ->assertOk()->assertJson(['redirect' => route('two-factor.challenge')]);
+        $this->assertGuest();
+
+        $this->post(route('two-factor.challenge'), ['code' => Totp::code($totp, intdiv(now()->timestamp, 30))])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->user);
     }
 
     public function test_rejects_forged_replayed_expired_and_wrong_purpose_signatures(): void

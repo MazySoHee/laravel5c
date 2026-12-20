@@ -88,6 +88,77 @@
     </div>
 </details>
 
+@php
+    $tfaSetup = session('two_factor_setup');
+    $openTfa = $tfaSetup || session('recovery_codes') || $errors->hasAny(['tfa_pin', 'tfa_code', 'tfa_off_pin']);
+@endphp
+<details class="menu-details" id="2fa" @if ($openTfa) open @endif>
+    <summary class="list-item">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="shield" /></span>
+        <span class="list-body"><span class="list-title">Verifikasi Dua Langkah (2FA)</span>
+            <span class="list-sub">{{ $user->two_factor_confirmed_at ? 'Aktif sejak '.$user->two_factor_confirmed_at->translatedFormat('j M Y') : 'Mati' }}</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <div class="menu-body">
+    @if (session('recovery_codes'))
+        <p class="hint menu-note"><strong>Kode cadangan</strong>, hanya ditampilkan sekali. Catat atau screenshot, lalu simpan di tempat aman. Pakai salah satunya kalau HP hilang; tiap kode hanya berlaku sekali.</p>
+        <ul class="hint" style="font-family: monospace; columns: 2; margin: 8px 0 12px">
+            @foreach (session('recovery_codes') as $code) <li>{{ $code }}</li> @endforeach
+        </ul>
+    @endif
+
+    @if ($user->two_factor_confirmed_at)
+        <p class="hint menu-note">Setiap masuk (dengan PIN maupun wallet), Sakuria meminta kode dari aplikasi authenticator. Sisa kode cadangan: {{ count($user->two_factor_recovery_codes ?? []) }}.</p>
+        <form action="{{ route('two-factor.destroy') }}" method="POST" onsubmit="return confirm('Matikan verifikasi dua langkah?')">
+            @csrf
+            @method('DELETE')
+            <div class="field">
+                <label class="label" for="tfa_off_pin">PIN saat ini</label>
+                <input class="input input-pin @error('tfa_off_pin') is-invalid @enderror" type="password" name="tfa_off_pin" id="tfa_off_pin"
+                       inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••" autocomplete="current-password"
+                       @error('tfa_off_pin') aria-invalid="true" aria-describedby="tfa_off_pin-error" @enderror>
+                @error('tfa_off_pin') <div class="error-text" id="tfa_off_pin-error">{{ $message }}</div> @enderror
+            </div>
+            <button type="submit" class="btn btn-danger btn-block">Matikan 2FA</button>
+        </form>
+    @elseif ($tfaSetup)
+        @php $tfaUri = \App\Support\Totp::uri($tfaSetup, $user->phone); @endphp
+        <p class="hint menu-note">1. Scan QR ini dengan Google Authenticator, Microsoft Authenticator, atau aplikasi sejenis. Di HP ini, ketuk <a href="{{ $tfaUri }}">buka di aplikasi authenticator</a>, atau ketik kuncinya manual.</p>
+        <img src="{{ (new \chillerlan\QRCode\QRCode)->render($tfaUri) }}" alt="QR untuk aplikasi authenticator" width="200" height="200"
+             style="background: #fff; padding: 8px; border-radius: 12px; display: block; margin: 8px auto">
+        <p class="hint" style="text-align: center; font-family: monospace; word-break: break-all">{{ trim(chunk_split($tfaSetup, 4, ' ')) }}</p>
+        <form action="{{ route('two-factor.confirm') }}" method="POST">
+            @csrf
+            <div class="field">
+                <label class="label" for="tfa_code">2. Kode 6 digit dari aplikasi</label>
+                <input class="input input-pin @error('tfa_code') is-invalid @enderror" type="text" name="tfa_code" id="tfa_code"
+                       inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" autocomplete="one-time-code"
+                       @error('tfa_code') aria-invalid="true" aria-describedby="tfa_code-error" @enderror>
+                @error('tfa_code') <div class="error-text" id="tfa_code-error">{{ $message }}</div> @enderror
+            </div>
+            <button type="submit" class="btn btn-block">Aktifkan 2FA</button>
+        </form>
+        <form action="{{ route('two-factor.cancel') }}" method="POST" style="margin-top: 10px">
+            @csrf
+            <button type="submit" class="btn btn-ghost btn-block">Batal</button>
+        </form>
+    @else
+        <p class="hint menu-note">Tambahan pengaman: selain PIN, masuk juga butuh kode 6 digit dari aplikasi authenticator di HP-mu. Kode berganti tiap 30 detik dan tidak butuh internet atau SMS.</p>
+        <form action="{{ route('two-factor.start') }}" method="POST">
+            @csrf
+            <div class="field">
+                <label class="label" for="tfa_pin">PIN saat ini</label>
+                <input class="input input-pin @error('tfa_pin') is-invalid @enderror" type="password" name="tfa_pin" id="tfa_pin"
+                       inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••" autocomplete="current-password"
+                       @error('tfa_pin') aria-invalid="true" aria-describedby="tfa_pin-error" @enderror>
+                @error('tfa_pin') <div class="error-text" id="tfa_pin-error">{{ $message }}</div> @enderror
+            </div>
+            <button type="submit" class="btn btn-block">Siapkan 2FA</button>
+        </form>
+    @endif
+    </div>
+</details>
+
 <details class="menu-details">
     <summary class="list-item">
         <span class="cat-icon" aria-hidden="true"><x-icon name="wallet" /></span>

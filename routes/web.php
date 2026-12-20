@@ -17,6 +17,7 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionImportController;
 use App\Http\Controllers\TransferController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
 use App\Http\Controllers\WalletLoginController;
@@ -42,6 +43,9 @@ Route::middleware('guest')->group(function () {
     // Nama route 'password.reset' dipakai oleh email reset bawaan Laravel
     Route::get('/reset-pin/{token}', [AuthController::class, 'showResetPin'])->name('password.reset');
     Route::post('/reset-pin', [AuthController::class, 'resetPin'])->name('password.update')->middleware('throttle:5,1,password.update');
+    // Langkah kedua setelah PIN/wallet benar, bila 2FA aktif
+    Route::get('/login/2fa', [TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
+    Route::post('/login/2fa', [TwoFactorController::class, 'challenge'])->middleware('throttle:5,1,two-factor.challenge');
 });
 
 // Pesan untuk ditandatangani wallet: dipakai saat masuk (tamu) maupun menautkan (sudah login)
@@ -104,6 +108,10 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::post('/saya/wallet', [WalletLoginController::class, 'link'])->name('wallet.link')->middleware('throttle:5,1,wallet.link');
     Route::delete('/saya/wallet', [WalletLoginController::class, 'unlink'])->name('wallet.unlink');
     Route::put('/saya/wallet/terima', [SolanaSendController::class, 'toggleReceive'])->name('wallet.receive');
+    Route::post('/saya/2fa', [TwoFactorController::class, 'start'])->name('two-factor.start')->middleware('throttle:5,1,two-factor.start');
+    Route::post('/saya/2fa/konfirmasi', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm')->middleware('throttle:5,1,two-factor.confirm');
+    Route::post('/saya/2fa/batal', [TwoFactorController::class, 'cancel'])->name('two-factor.cancel');
+    Route::delete('/saya/2fa', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy')->middleware('throttle:5,1,two-factor.destroy');
     Route::put('/saya/pin', [AuthController::class, 'updatePin'])->name('pin.update')->middleware('throttle:5,1,pin.update');
     Route::get('/saya/ekspor-data', [AuthController::class, 'exportData'])->name('account.export')->middleware('throttle:3,1,account.export');
     Route::delete('/saya', [AuthController::class, 'destroyAccount'])->name('account.destroy')->middleware('throttle:5,1,account.destroy');

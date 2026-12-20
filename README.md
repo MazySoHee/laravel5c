@@ -44,6 +44,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - Data setiap pengguna terisolasi lewat global scope (`App\Models\Concerns\BelongsToUser`). Membuka data milik orang lain menghasilkan 404.
 - Batas percobaan per aksi: login, daftar, lupa PIN, dan lainnya masing-masing punya kuota sendiri.
 - **Kunci per nomor HP:** 5 kali PIN salah mengunci akun selama 15 menit, dari IP mana pun, dan pemilik akun mendapat email peringatan.
+- **Verifikasi dua langkah (2FA TOTP):** bisa diaktifkan di menu Saya dengan scan QR di Google Authenticator atau aplikasi sejenis. Setelah aktif, setiap masuk (lewat PIN maupun wallet) meminta kode 6 digit yang berganti tiap 30 detik. Kode yang sudah dipakai ditolak, 5 kali salah mengharuskan PIN dimasukkan ulang, dan 8 **kode cadangan** sekali pakai disediakan untuk saat HP hilang. Rahasia dan kode cadangan disimpan terenkripsi. Semuanya dihitung di server sendiri, tanpa SMS atau layanan berbayar.
 - **Layar kunci PIN:** setelah 10 menit tidak dipakai, atau saat masuk lewat "Ingat saya", aplikasi meminta PIN lagi.
 - Header keamanan (CSP, anti-iframe, HSTS lewat HTTPS).
 - Ekspor CSV aman dari *formula injection*.

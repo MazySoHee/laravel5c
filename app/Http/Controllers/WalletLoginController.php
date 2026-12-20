@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 class WalletLoginController extends Controller
 {
     private const PURPOSES = ['login' => 'Masuk ke Sakuria', 'link' => 'Tautkan wallet ke akun Sakuria'];
+
     private const TTL_SECONDS = 300;
 
     /** Buat pesan untuk ditandatangani; disimpan di sesi agar server memverifikasi pesannya sendiri, bukan kiriman browser */
@@ -36,13 +37,13 @@ class WalletLoginController extends Controller
         $now = now();
         // Domain & tujuan ikut ditandatangani: tanda tangan untuk situs/tujuan lain tidak bisa dipakai di sini
         $message = implode("\n", [
-            $request->getHost() . ' meminta tanda tangan wallet Solana-mu.',
+            $request->getHost().' meminta tanda tangan wallet Solana-mu.',
             '',
-            'Tujuan: ' . self::PURPOSES[$data['purpose']],
-            'Alamat: ' . $data['address'],
-            'Nonce: ' . Str::random(24),
-            'Dibuat: ' . $now->toIso8601String(),
-            'Berlaku sampai: ' . $now->copy()->addSeconds(self::TTL_SECONDS)->toIso8601String(),
+            'Tujuan: '.self::PURPOSES[$data['purpose']],
+            'Alamat: '.$data['address'],
+            'Nonce: '.Str::random(24),
+            'Dibuat: '.$now->toIso8601String(),
+            'Berlaku sampai: '.$now->copy()->addSeconds(self::TTL_SECONDS)->toIso8601String(),
             '',
             'Ini hanya tanda tangan, bukan transaksi. Tidak ada biaya dan tidak ada dana yang berpindah.',
         ]);
@@ -66,6 +67,11 @@ class WalletLoginController extends Controller
             throw ValidationException::withMessages(['wallet' => 'Wallet ini belum ditautkan ke akun Sakuria. Masuk dengan nomor HP dulu, lalu tautkan di menu Saya.']);
         }
 
+        // Wallet menggantikan PIN, bukan kode 2FA
+        if ($user->two_factor_confirmed_at) {
+            return response()->json(['redirect' => TwoFactorController::begin($request, $user, false)->getTargetUrl()]);
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('pin_last_seen', now()->timestamp);
@@ -77,7 +83,7 @@ class WalletLoginController extends Controller
     {
         $request->validate(['pin' => ['required', 'digits:6']], [
             'pin.required' => 'Masukkan PIN untuk konfirmasi.',
-            'pin.digits'   => 'PIN harus 6 digit angka.',
+            'pin.digits' => 'PIN harus 6 digit angka.',
         ]);
         $user = $request->user();
         if (! Hash::check($request->input('pin'), $user->password)) {
@@ -106,7 +112,7 @@ class WalletLoginController extends Controller
     private function verify(Request $request, string $purpose): string
     {
         $data = $request->validate([
-            'address'   => ['required', 'string', 'max:64'],
+            'address' => ['required', 'string', 'max:64'],
             'signature' => ['required', 'string', 'max:200'],
         ]);
         $challenge = $request->session()->pull('wallet_challenge'); // pull: tidak bisa dipakai dua kali

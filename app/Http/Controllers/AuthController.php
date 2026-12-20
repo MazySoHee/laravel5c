@@ -55,7 +55,7 @@ class AuthController extends Controller
         }
 
         // PIN disimpan (ter-hash) di kolom password, jadi Auth bawaan Laravel bisa dipakai
-        if (! Auth::attempt(['phone' => $data['phone'], 'password' => $data['pin']], $request->boolean('remember'))) {
+        if (! Auth::validate(['phone' => $data['phone'], 'password' => $data['pin']])) {
             RateLimiter::hit($key, self::LOGIN_LOCK_SECONDS);
             if (RateLimiter::attempts($key) === self::LOGIN_MAX_FAILS) {
                 $this->notifyLockout($data['phone']);
@@ -65,6 +65,12 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($key);
+        $user = Auth::getLastAttempted();
+        if ($user->two_factor_confirmed_at) {
+            return TwoFactorController::begin($request, $user, $request->boolean('remember'));
+        }
+
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
@@ -316,7 +322,7 @@ class AuthController extends Controller
 
         $data = [
             'exported_at' => now()->toIso8601String(),
-            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'solana_address', 'solana_receive', 'created_at']),
+            'profile' => $user->only(['name', 'phone', 'email', 'email_verified_at', 'solana_address', 'solana_receive', 'two_factor_confirmed_at', 'created_at']),
             'accounts' => $rows(Account::class),
             'categories' => $rows(Category::class),
             'transactions' => $rows(Transaction::class),
