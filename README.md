@@ -24,6 +24,8 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Catat kiriman ke pengguna lain:** catat kiriman Rupiah atau crypto ke sesama pengguna Sakuria lewat nomor HP. Saldo dan aset kedua pengguna di Sakuria ikut berpindah, tetapi tidak ada uang sungguhan yang dikirim. Nama penerima disamarkan (misalnya "Budi S.").
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
 - **Impor CSV:** unggah transaksi dari file CSV berformat sama dengan ekspor (bisa diisi di Excel). Tanggal 2026-12-31 atau 31/12/2026, jumlah boleh memakai titik ribuan dan koma desimal, dan saldo akun ikut diperbarui. Bila ada satu baris salah, tidak ada yang diimpor dan nomor baris yang salah ditampilkan.
+- **Backup harian otomatis:** `php artisan sakuria:backup` (terjadwal tiap hari pukul 02:00 UTC) menyimpan dump database ke `storage/app/private/backups` dan mempertahankan 7 file terbaru. MySQL memakai `mysqldump` (atur `DB_DUMP_BINARY` di `.env`, misalnya `C:/xampp/mysql/bin/mysqldump.exe`). Pulihkan dengan `mysql -u root nama_database < file.sql`.
+- **Data contoh untuk demo:** `php artisan db:seed --class=DemoDataSeeder` mengisi ulang akun demo (081234567890 / PIN 123456) dengan 3 bulan transaksi, anggaran (satu sengaja terlampaui), utang-piutang, target tabungan, dan langganan. Tanggalnya mengikuti hari ini, dan data pengguna lain tidak disentuh.
 - **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
 **Crypto dan Web3 (Solana)**
