@@ -54,7 +54,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Pemantauan error bawaan:** error dicatat di log harian (`storage/logs/laravel-YYYY-MM-DD.log`) beserta ID pengguna dan nama rute, tanpa URL atau isi form. Bila `ERROR_ALERT_EMAIL` diisi, email peringatan dikirim maksimal sekali per jam untuk setiap error yang sama.
 
 **Tampilan**
-- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
+- Halaman depan untuk pengunjung, panduan langkah awal untuk pengguna baru, halaman **Kenali Sakuria** (`/panduan`) yang memperkenalkan semua fitur per kelompok dengan tautan langsung, Kebijakan Privasi (UU PDP No. 27/2022), serta Syarat & Ketentuan.
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
 - **Sembunyikan saldo:** tombol mata di Beranda mengganti semua nominal dengan `Rp ******` (pilihan diingat browser).
 - Menu **Saya** dikelompokkan (Keamanan, Keuangan, Data & Tampilan). Form email, PIN, dan wallet terlipat sampai dibuka, dan otomatis terbuka bila ada error.

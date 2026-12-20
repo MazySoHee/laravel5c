@@ -328,6 +328,13 @@
 
 <ul class="panel list" style="margin-top: 16px">
     <li>
+        <a href="{{ route('guide') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="lightbulb" /></span>
+            <span class="list-body"><span class="list-title">Kenali Fitur Sakuria</span><span class="list-sub">Panduan singkat semua fitur</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <form action="{{ route('logout') }}" method="POST" style="margin:0">
             @csrf
             <button type="submit" class="list-item menu-row is-danger">
