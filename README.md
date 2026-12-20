@@ -23,6 +23,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Langganan:** Netflix, Spotify, iCloud, dan lainnya, dengan siklus bulanan atau tahunan. Tagihan dicatat otomatis sebagai pengeluaran saat jatuh tempo, email pengingat dikirim 3 hari sebelumnya, dan Beranda menampilkan tagihan minggu ini.
 - **Catat kiriman ke pengguna lain:** catat kiriman Rupiah atau crypto ke sesama pengguna Sakuria lewat nomor HP. Saldo dan aset kedua pengguna di Sakuria ikut berpindah, tetapi tidak ada uang sungguhan yang dikirim. Nama penerima disamarkan (misalnya "Budi S.").
 - **Ekspor CSV:** sesuai filter aktif, dalam format Excel Indonesia (pemisah `;`, desimal koma).
+- **Impor CSV:** unggah transaksi dari file CSV berformat sama dengan ekspor (bisa diisi di Excel). Tanggal 2026-12-31 atau 31/12/2026, jumlah boleh memakai titik ribuan dan koma desimal, dan saldo akun ikut diperbarui. Bila ada satu baris salah, tidak ada yang diimpor dan nomor baris yang salah ditampilkan.
 - **Unduh semua data akun (JSON):** profil, akun, kategori, transaksi, transfer, transaksi berulang, dan target tabungan, sesuai hak portabilitas data UU PDP.
 
 **Crypto dan Web3 (Solana)**

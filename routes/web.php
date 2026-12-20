@@ -15,6 +15,7 @@ use App\Http\Controllers\SolanaSendController;
 use App\Http\Controllers\SplitBillController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TransactionImportController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
@@ -61,6 +62,8 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/transactions/{transaction}/struk', [TransactionController::class, 'receipt'])->name('transactions.receipt');
     Route::get('/transactions/crypto', [TransactionController::class, 'crypto'])->name('transactions.crypto');
     Route::get('/transactions/ekspor', [TransactionController::class, 'export'])->name('transactions.export');
+    Route::get('/transactions/impor', [TransactionImportController::class, 'create'])->name('transactions.import');
+    Route::post('/transactions/impor', [TransactionImportController::class, 'store'])->name('transactions.import.store')->middleware('throttle:10,1,transactions.import');
     Route::resource('transactions', TransactionController::class)->except('show');
     Route::resource('categories', CategoryController::class)->except('show');
     Route::resource('goals', SavingsGoalController::class)->except('show');
