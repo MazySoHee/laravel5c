@@ -167,6 +167,7 @@
         <x-icon name="chevron-right" size="18" class="menu-chevron" />
     </summary>
     <div class="menu-body">
+    <p class="hint menu-note"><strong>Sakuria tidak akan pernah meminta seed phrase (12/24 kata) atau private key wallet-mu.</strong> Siapa pun yang memintanya, termasuk yang mengaku dari Sakuria, adalah penipu.</p>
     @if ($user->solana_address)
         <p class="hint menu-note">Kamu bisa masuk dengan menandatangani pesan di wallet ini. PIN tetap dipakai untuk layar kunci dan konfirmasi.</p>
 
