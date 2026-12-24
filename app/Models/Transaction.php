@@ -153,6 +153,46 @@ class Transaction extends Model
         return array_slice($out, 0, 3);
     }
 
+    /**
+     * Perkiraan total saldo di akhir bulan: saldo sekarang + pemasukan terjadwal
+     * - tagihan terjadwal (transaksi berulang & langganan) - belanja harian x sisa hari.
+     * Belanja harian = rata-rata pengeluaran bulan ini di luar tagihan terjadwal.
+     *
+     * @return array{balance: float, income: float, bills: float, perDay: float, days: int, daily: float, end: float}
+     */
+    public static function projection(?Carbon $today = null): array
+    {
+        $today ??= now();
+        $endOfMonth = $today->copy()->endOfMonth();
+        $period = [$today->toDateString(), $endOfMonth->toDateString()];
+
+        // Jadwal yang belum dicatat bulan ini (penjadwal memajukan tanggalnya setelah mencatat)
+        $recurring = RecurringTransaction::whereBetween('next_run_on', $period)->get();
+        $subs = Subscription::whereBetween('next_billing_on', $period)->get();
+        $income = (float) $recurring->where('type', 'income')->sum('amount');
+        $bills = (float) $recurring->where('type', 'expense')->sum('amount') + (float) $subs->sum('amount');
+
+        // shortcut: tagihan dikenali dari keterangan + jumlah yang sama; tagihan yang keterangannya diubah tetap terhitung belanja harian
+        $scheduled = RecurringTransaction::where('type', 'expense')->get()->toBase()->map(fn ($r) => $r->description.'|'.(float) $r->amount)
+            ->merge(Subscription::all()->map(fn ($s) => 'Langganan '.$s->name.'|'.(float) $s->amount))
+            ->flip();
+        $spent = static::where('type', 'expense')
+            ->whereBetween('transaction_date', [$today->copy()->startOfMonth()->toDateString(), $today->toDateString().' 23:59:59'])
+            ->get(['description', 'amount'])
+            ->reject(fn ($t) => $scheduled->has($t->description.'|'.(float) $t->amount))
+            ->sum('amount');
+
+        $perDay = round($spent / $today->day);
+        $days = (int) $today->copy()->startOfDay()->diffInDays($endOfMonth->copy()->startOfDay());
+        $balance = (float) Account::sum('balance');
+
+        return [
+            'balance' => $balance, 'income' => $income, 'bills' => $bills,
+            'perDay' => $perDay, 'days' => $days, 'daily' => $perDay * $days,
+            'end' => $balance + $income - $bills - $perDay * $days,
+        ];
+    }
+
     /** Pengaruh transaksi ke saldo: income = +amount, expense = -amount */
     public static function delta(string $type, $amount): float
     {

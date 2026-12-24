@@ -62,7 +62,7 @@ class InsightTest extends TestCase
     {
         $this->spend('Transportasi', 500000, '2026-11-02');
         $this->assertSame([], Transaction::insights());
-        $this->get(route('dashboard'))->assertOk()->assertDontSee('Wawasan Bulan Ini');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Wawasan pengeluaran bulan ini'); // daftar wawasan kosong; kartu proyeksi tetap ada
     }
 
     public function test_dashboard_shows_only_own_insights(): void

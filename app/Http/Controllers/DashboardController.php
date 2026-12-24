@@ -57,11 +57,13 @@ class DashboardController extends Controller
         $accounts = Account::orderBy('id')->limit(4)->get();
         $favorites = TransactionTemplate::with('category')->orderBy('id')->get();
         $insights = Transaction::insights();
+        $projection = $totalAccounts ? Transaction::projection() : null;
 
         return view('dashboard', compact(
             'accounts',
             'favorites',
             'insights',
+            'projection',
             'budgetStates',
             'cryptoValue',
             'upcomingSubs',

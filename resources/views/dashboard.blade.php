@@ -184,12 +184,41 @@
     </a>
 @endif
 
-@if ($insights)
+@if ($insights || $projection)
     <div class="section-head">
         <h2 class="section-title">Wawasan Bulan Ini</h2>
         <a href="{{ route('reports.index') }}" class="link">Laporan</a>
     </div>
-    <ul class="panel list" aria-label="Wawasan pengeluaran bulan ini">
+@endif
+
+@if ($projection)
+    @php $short = $projection['end'] < 0; @endphp
+    <section class="panel projection {{ $short ? 'is-over' : '' }}" aria-labelledby="projection-title">
+        <div class="projection-head">
+            <span class="cat-icon {{ $short ? 'expense' : 'income' }}" aria-hidden="true"><x-icon :name="$short ? 'alert-circle' : 'target'" /></span>
+            <span class="list-body">
+                <span class="list-title" id="projection-title">Perkiraan saldo {{ now()->endOfMonth()->translatedFormat('j F') }}</span>
+                <span class="list-sub">{{ $short ? 'Saldo diperkirakan tidak cukup sampai akhir bulan' : 'Bila kebiasaan belanja tetap sama' }}</span>
+            </span>
+            <span class="amount money {{ $short ? 'is-expense' : '' }}">{{ $rp($projection['end']) }}</span>
+        </div>
+        <dl class="projection-rows">
+            <div><dt>Saldo sekarang</dt><dd class="amount money">{{ $rp($projection['balance']) }}</dd></div>
+            @if ($projection['income'] > 0)
+                <div><dt>Pemasukan terjadwal</dt><dd class="amount money is-income">+{{ $rp($projection['income']) }}</dd></div>
+            @endif
+            @if ($projection['bills'] > 0)
+                <div><dt>Tagihan & transaksi berulang</dt><dd class="amount money is-expense">-{{ $rp($projection['bills']) }}</dd></div>
+            @endif
+            @if ($projection['days'] > 0)
+                <div><dt>Belanja harian ({{ $projection['days'] }} hari × <span class="money">{{ $rp($projection['perDay']) }}</span>)</dt><dd class="amount money is-expense">-{{ $rp($projection['daily']) }}</dd></div>
+            @endif
+        </dl>
+    </section>
+@endif
+
+@if ($insights)
+    <ul class="panel list" aria-label="Wawasan pengeluaran bulan ini" style="margin-top: 10px">
         @foreach ($insights as $tip)
             <li class="list-item">
                 <span class="cat-icon {{ $tip['tone'] }}" aria-hidden="true"><x-icon :name="$tip['icon']" /></span>
