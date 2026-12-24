@@ -25,6 +25,12 @@
                 <a href="@yield('back')" class="icon-btn" aria-label="Kembali"><x-icon name="arrow-left" /></a>
             @endif
             <h1 class="app-bar-title">@yield('title')</h1>
+            @auth
+                <button type="button" class="icon-btn app-bar-end" data-money-toggle aria-label="Sembunyikan saldo" aria-pressed="false">
+                    <x-icon name="eye" data-eye="show" />
+                    <x-icon name="eye-off" data-eye="hide" hidden />
+                </button>
+            @endauth
         </header>
     @endunless
 
@@ -81,5 +87,61 @@
     </nav>
     @endunless
 </div>
+
+{{-- Sembunyikan nominal di semua halaman; pilihan diingat di browser. Tombolnya di Beranda dan bar atas. --}}
+<script>
+    (function () {
+        var root = document.querySelector('.app-main');
+        var RP = /Rp\s?-?[\d.,]+/g;
+        var original = new WeakMap(); // teks asli per node, agar bisa dikembalikan
+        var nodes = [];
+        if (root) {
+            var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (var n; (n = walk.nextNode());) {
+                if (n.parentElement.closest('[data-mask]') || RP.test(n.nodeValue)) nodes.push(n);
+                RP.lastIndex = 0;
+            }
+            root.querySelectorAll('[aria-label*="Rp"], [title*="Rp"]').forEach(function (el) { nodes.push(el); });
+        }
+        function mask(text, el) {
+            var custom = el && el.closest('[data-mask]');
+            return custom ? custom.dataset.mask : text.replace(RP, 'Rp ******');
+        }
+        function apply(hidden) {
+            document.documentElement.dataset.moneyHidden = hidden ? '1' : '0';
+            document.dispatchEvent(new Event('money-visibility')); // untuk grafik yang digambar di canvas
+            nodes.forEach(function (n) {
+                if (n.nodeType === 3) {
+                    if (!original.has(n)) original.set(n, n.nodeValue);
+                    n.nodeValue = hidden ? mask(original.get(n), n.parentElement) : original.get(n);
+                } else {
+                    ['aria-label', 'title'].forEach(function (attr) {
+                        var key = 'real' + attr.replace('-', '');
+                        if (!n.hasAttribute(attr)) return;
+                        if (n.dataset[key] === undefined) n.dataset[key] = n.getAttribute(attr);
+                        n.setAttribute(attr, hidden ? n.dataset[key].replace(RP, 'Rp disembunyikan') : n.dataset[key]);
+                    });
+                }
+            });
+            document.querySelectorAll('[data-money-toggle]').forEach(function (btn) {
+                // SVG tidak punya properti .hidden, jadi pakai atribut
+                btn.querySelector('[data-eye="show"]').toggleAttribute('hidden', hidden);
+                btn.querySelector('[data-eye="hide"]').toggleAttribute('hidden', !hidden);
+                btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+                btn.setAttribute('aria-label', hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo');
+            });
+        }
+        var hidden = false;
+        try { hidden = localStorage.getItem('uangku-hide-money') === '1'; } catch (e) {}
+        if (hidden) apply(true);
+        document.querySelectorAll('[data-money-toggle]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                hidden = !hidden;
+                apply(hidden);
+                try { localStorage.setItem('uangku-hide-money', hidden ? '1' : '0'); } catch (e) {}
+            });
+        });
+    })();
+</script>
 </body>
 </html>

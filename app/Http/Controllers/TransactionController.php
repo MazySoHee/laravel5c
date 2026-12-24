@@ -134,6 +134,18 @@ class TransactionController extends Controller
         return redirect()->route('transactions.index')->with('success', $message);
     }
 
+    /** Tebakan kategori & akun untuk form tambah transaksi, dari transaksi serupa milik sendiri (JSON) */
+    public function guess(Request $request)
+    {
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['income', 'expense'])],
+            'description' => ['required', 'string', 'max:500'],
+        ]);
+        $similar = Transaction::similarTo($data['type'], trim($data['description']));
+
+        return response()->json($similar ? ['category_id' => $similar->category_id, 'account_id' => $similar->account_id] : (object) []);
+    }
+
     /** Tambah kilat dari Beranda: "kopi 25rb" langsung tersimpan bila kategorinya bisa ditebak */
     public function quick(Request $request)
     {

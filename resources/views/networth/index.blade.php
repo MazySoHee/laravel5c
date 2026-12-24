@@ -39,6 +39,40 @@
     @endforeach
 </ul>
 
+<div class="section-head"><h2 class="section-title">Dana Darurat</h2></div>
+<section class="panel emergency" aria-label="Dana darurat">
+    @if ($emergency)
+        @php
+            $target = \App\Models\Transaction::EMERGENCY_TARGET;
+            $pct = (int) min(100, round($emergency['months'] / $target * 100));
+            $tone = ['safe' => 'is-ok', 'ok' => 'is-warn', 'low' => 'is-over'][$emergency['state']];
+            $months = number_format($emergency['months'], 1, ',', '.');
+        @endphp
+        <div class="meter-head">
+            <span class="list-body">
+                <span class="list-title">Saldo cukup untuk <strong>{{ $months }} bulan</strong></span>
+                <span class="list-sub">Rata-rata pengeluaran <span class="money">{{ $rp($emergency['monthly']) }}</span>/bulan ({{ $emergency['basis'] }} bulan terakhir)</span>
+            </span>
+        </div>
+        <span class="meter" role="meter" aria-valuemin="0" aria-valuemax="{{ $target }}" aria-valuenow="{{ round($emergency['months'], 1) }}"
+              aria-label="Dana darurat {{ $months }} dari {{ $target }} bulan">
+            <span class="meter-fill {{ $tone }}" style="width: {{ max($pct, 2) }}%"></span>
+        </span>
+        <p class="meter-state {{ $tone }}">
+            @if ($emergency['state'] === 'safe')
+                <x-icon name="check-circle" size="16" /> <span>Aman, sudah {{ $target }} bulan atau lebih.</span>
+            @else
+                @php $gap = max(($emergency['state'] === 'low' ? \App\Models\Transaction::EMERGENCY_MIN : $target) * $emergency['monthly'] - max($emergency['balance'], 0), 0); @endphp
+                <x-icon name="alert-circle" size="16" />
+                <span>{{ $emergency['state'] === 'low' ? 'Masih kurang dari '.\App\Models\Transaction::EMERGENCY_MIN.' bulan.' : 'Sudah cukup, idealnya '.$target.' bulan.' }}
+                Tambah <span class="money">{{ $rp($gap) }}</span> untuk mencapai {{ $emergency['state'] === 'low' ? \App\Models\Transaction::EMERGENCY_MIN : $target }} bulan.</span>
+            @endif
+        </p>
+    @else
+        <p class="hint" style="margin: 0">Belum ada pengeluaran di 3 bulan terakhir, jadi lama dana darurat belum bisa dihitung.</p>
+    @endif
+</section>
+
 <div class="section-head"><h2 class="section-title">6 bulan terakhir</h2></div>
 <section class="panel chart-card">
     <ul class="hbars" aria-label="Kekayaan bersih akhir bulan">
