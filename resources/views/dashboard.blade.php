@@ -13,6 +13,7 @@
     <div class="hero-top">
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
         <div class="head-actions">
+            <a href="{{ route('search') }}" class="hero-btn" aria-label="Cari"><x-icon name="search" size="20" /></a>
             <button type="button" class="hero-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
                 <x-icon name="eye" size="20" data-eye="show" />
                 <x-icon name="eye-off" size="20" data-eye="hide" hidden />

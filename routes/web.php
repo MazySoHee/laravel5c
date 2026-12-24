@@ -15,6 +15,7 @@ use App\Http\Controllers\PaymentRequestController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SolanaSendController;
 use App\Http\Controllers\SplitBillController;
 use App\Http\Controllers\SubscriptionController;
@@ -78,6 +79,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::post('/saya/biometrik/opsi', [PasskeyController::class, 'options'])->name('passkeys.options')->middleware('throttle:5,1,passkeys.options');
     Route::post('/saya/biometrik', [PasskeyController::class, 'store'])->name('passkeys.store')->middleware('throttle:5,1,passkeys.store');
     Route::delete('/saya/biometrik/{passkey}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+    Route::get('/cari', [SearchController::class, 'index'])->name('search');
     Route::get('/kekayaan', [NetWorthController::class, 'index'])->name('networth.index');
     Route::get('/kalender', [CalendarController::class, 'index'])->name('calendar.index');
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
