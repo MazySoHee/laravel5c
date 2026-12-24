@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\CryptoHolding;
 use App\Models\Debt;
+use App\Models\Transaction;
 
 /** Kekayaan bersih: saldo akun + crypto + piutang − utang, beserta tren 6 bulan */
 class NetWorthController extends Controller
@@ -30,6 +31,7 @@ class NetWorthController extends Controller
             'payable' => $debts['payable'],
             'total' => $cash + $crypto['value'] + $debts['receivable'] - $debts['payable'],
             'history' => $history,
+            'emergency' => Transaction::emergencyFund(),
         ]);
     }
 }

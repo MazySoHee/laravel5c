@@ -12,6 +12,11 @@ class Transaction extends Model
 {
     use BelongsToUser;
 
+    /** Patokan umum dana darurat: minimal 3 bulan, ideal 6 bulan pengeluaran */
+    public const EMERGENCY_MIN = 3;
+
+    public const EMERGENCY_TARGET = 6;
+
     protected $fillable = [
         'user_id',
         'account_id',
@@ -202,6 +207,38 @@ class Transaction extends Model
     /**
      * Total pengeluaran per kategori dalam rentang tanggal: [category_id => total].
      */
+    /**
+     * Dana darurat: berapa bulan saldo semua akun bisa menutup pengeluaran rata-rata
+     * 3 bulan penuh terakhir (bulan tanpa pengeluaran tidak dihitung). Null bila belum ada data.
+     *
+     * @return array{balance: float, monthly: float, months: float, basis: int, state: string}|null
+     */
+    public static function emergencyFund(?Carbon $today = null): ?array
+    {
+        $today ??= now();
+        $start = $today->copy()->startOfMonth()->subMonths(3);
+        $end = $today->copy()->startOfMonth()->subDay();
+        $adjustment = Category::where('name', 'Penyesuaian Saldo')->pluck('id');
+
+        $perMonth = static::where('type', 'expense')->whereNotIn('category_id', $adjustment)
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString().' 23:59:59'])
+            ->get(['transaction_date', 'amount'])
+            ->groupBy(fn ($t) => $t->transaction_date->format('Y-m'))
+            ->map(fn ($rows) => (float) $rows->sum('amount'));
+        if ($perMonth->isEmpty()) {
+            return null;
+        }
+
+        $monthly = $perMonth->avg();
+        $balance = (float) Account::sum('balance');
+        $months = max($balance, 0) / $monthly;
+
+        return [
+            'balance' => $balance, 'monthly' => $monthly, 'months' => $months, 'basis' => $perMonth->count(),
+            'state' => $months >= self::EMERGENCY_TARGET ? 'safe' : ($months >= self::EMERGENCY_MIN ? 'ok' : 'low'),
+        ];
+    }
+
     public static function expenseByCategory(string $start, string $end)
     {
         return static::where('type', 'expense')
