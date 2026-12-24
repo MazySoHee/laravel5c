@@ -283,6 +283,13 @@
         </a>
     </li>
     <li>
+        <a href="{{ route('favorites.index') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="heart" /></span>
+            <span class="list-body"><span class="list-title">Transaksi Favorit</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <a href="{{ route('recurring.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="arrow-down-circle" /></span>
             <span class="list-body"><span class="list-title">Transaksi Berulang</span></span>

@@ -56,6 +56,22 @@
     <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
 </form>
 
+@if ($favorites->isNotEmpty())
+    {{-- Di luar form catat cepat: form tidak boleh bersarang --}}
+    <div class="favorite-row" aria-label="Transaksi favorit">
+        @foreach ($favorites as $fav)
+            <form action="{{ route('favorites.use', $fav) }}" method="POST">
+                @csrf
+                <button type="submit" class="choice favorite-chip" aria-label="Catat {{ $fav->label() }} {{ $rp($fav->amount) }} hari ini">
+                    <x-cat-icon :icon="$fav->category->icon" :label="$fav->category->name" :size="16" />
+                    {{ $fav->label() }} <small class="money">{{ $rp($fav->amount) }}</small>
+                </button>
+            </form>
+        @endforeach
+        <a href="{{ route('favorites.index') }}" class="choice choice-new" aria-label="Atur favorit"><x-icon name="pencil" size="16" /></a>
+    </div>
+@endif
+
 <nav class="panel menu-grid" aria-label="Menu">
     @foreach ([
         [route('accounts.index'), 'wallet', 'Akun', 'blue'],

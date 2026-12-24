@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\TransactionTemplate;
 use App\Models\UserTransfer;
 use App\Models\WalletAddress;
 use App\Models\WalletMovement;
@@ -117,8 +118,20 @@ class TransactionController extends Controller
 
         Transaction::record($data);
 
-        return redirect()->route('transactions.index')
-            ->with('success', 'Transaksi berhasil ditambahkan.');
+        $message = 'Transaksi berhasil ditambahkan.';
+        if ($request->boolean('save_favorite')) {
+            $fields = collect($data)->only(['account_id', 'category_id', 'type', 'amount', 'description'])->all();
+            if (TransactionTemplate::where($fields)->exists()) {
+                $message .= ' Transaksi ini sudah ada di favorit.';
+            } elseif (TransactionTemplate::count() >= TransactionTemplate::MAX) {
+                $message .= ' Favorit penuh (maks. '.TransactionTemplate::MAX.'), hapus salah satu di menu Favorit.';
+            } else {
+                TransactionTemplate::create($fields);
+                $message .= ' Disimpan juga sebagai favorit di Beranda.';
+            }
+        }
+
+        return redirect()->route('transactions.index')->with('success', $message);
     }
 
     /** Tambah kilat dari Beranda: "kopi 25rb" langsung tersimpan bila kategorinya bisa ditebak */

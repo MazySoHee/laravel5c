@@ -621,6 +621,11 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .quick-row .input { flex: 1; min-width: 0; }
 .quick-row .btn { flex-shrink: 0; width: 48px; padding: 0; }
 .quick-add .hint { margin-bottom: 0; }
+.favorite-row { display: flex; gap: 8px; margin-top: 10px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
+.favorite-row form { margin: 0; flex-shrink: 0; }
+.favorite-row + .panel { margin-top: 14px; }
+.favorite-chip { cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.favorite-row .choice-new { flex-shrink: 0; width: 44px; justify-content: center; padding: 0; }
 
 /* Kartu ringkasan berangka besar */
 .summary { padding: 18px 18px 8px; }
