@@ -41,7 +41,11 @@
 
 <label for="description" class="sr-only">Catatan (opsional)</label>
 <input class="input note-input" type="text" name="description" id="description" maxlength="500"
-       placeholder="Catatan, misal: makan siang" value="{{ old('description', $transaction?->description) }}">
+       placeholder="Catatan, misal: makan siang" value="{{ old('description', $transaction?->description) }}"
+       @unless ($transaction) aria-describedby="guess-hint" @endunless>
+@unless ($transaction)
+    <p class="hint" id="guess-hint" aria-live="polite" hidden>Kategori dan akun dipilih dari transaksi serupa. Ubah bila perlu.</p>
+@endunless
 
 <fieldset class="sheet-group">
     <legend>Akun</legend>
@@ -111,3 +115,37 @@
         });
     });
 </script>
+
+@unless ($transaction)
+{{-- Tebak kategori & akun dari keterangan, selama pengguna belum memilihnya sendiri --}}
+<script>
+    (function () {
+        var input = document.getElementById('description'), hint = document.getElementById('guess-hint');
+        var touched = { category_id: !!document.querySelector('input[name="category_id"]:checked'), account_id: false };
+        ['category_id', 'account_id'].forEach(function (name) {
+            document.querySelectorAll('input[name="' + name + '"]').forEach(function (el) {
+                el.addEventListener('click', function () { touched[name] = true; });
+            });
+        });
+        var timer, last = '';
+        function guess() {
+            var text = input.value.trim(), type = (document.querySelector('input[name="type"]:checked') || {}).value;
+            if (text.length < 2 || !type || text + type === last || (touched.category_id && touched.account_id)) return;
+            last = text + type;
+            fetch('{{ route('transactions.guess') }}?' + new URLSearchParams({ type: type, description: text }), { headers: { Accept: 'application/json' } })
+                .then(function (res) { return res.ok ? res.json() : {}; })
+                .then(function (g) {
+                    var picked = false;
+                    ['category_id', 'account_id'].forEach(function (name) {
+                        var el = g[name] && document.querySelector('input[name="' + name + '"][value="' + g[name] + '"]');
+                        if (el && !touched[name]) { el.checked = true; picked = true; }
+                    });
+                    hint.hidden = !picked;
+                })
+                .catch(function () {}); // tebakan hanya bantuan; gagal = pilih manual
+        }
+        input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(guess, 400); });
+        input.addEventListener('change', guess);
+    })();
+</script>
+@endunless
