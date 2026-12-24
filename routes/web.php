@@ -12,6 +12,7 @@ use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\NetWorthController;
 use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PaymentRequestController;
+use App\Http\Controllers\PriceAlertController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
@@ -91,6 +92,8 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::resource('goals', SavingsGoalController::class)->except('show');
     Route::get('/crypto/koin/{coin}', [CryptoHoldingController::class, 'coin'])->name('crypto.coin');
     Route::get('/crypto/harga/{coin}', [CryptoHoldingController::class, 'chart'])->name('crypto.chart')->middleware('throttle:60,1');
+    Route::post('/crypto/koin/{coin}/peringatan', [PriceAlertController::class, 'store'])->name('price-alerts.store')->middleware('throttle:20,1,price-alerts.store');
+    Route::delete('/crypto/peringatan/{priceAlert}', [PriceAlertController::class, 'destroy'])->name('price-alerts.destroy');
     Route::resource('crypto', CryptoHoldingController::class)->except('show')->parameters(['crypto' => 'crypto']);
     Route::post('/crypto/wallet', [WalletAddressController::class, 'store'])->name('wallets.store')->middleware('throttle:10,1,wallets.store');
     Route::delete('/crypto/wallet/{wallet}', [WalletAddressController::class, 'destroy'])->name('wallets.destroy');

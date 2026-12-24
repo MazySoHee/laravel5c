@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CryptoHolding;
+use App\Models\PriceAlert;
 use App\Models\WalletAddress;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,11 +18,11 @@ class CryptoHoldingController extends Controller
 
         return view('crypto.index', [
             'holdings' => $holdings,
-            'wallets'  => $wallets,
-            'prices'   => $prices,
+            'wallets' => $wallets,
+            'prices' => $prices,
             'chartCoins' => $chartCoins = $this->heldQuantities($holdings, $wallets)->keys(),
-            'markets'    => $chartCoins->isEmpty() ? [] : CryptoHolding::markets(),
-            'total'    => $holdings->sum(fn ($h) => $h->value($prices) ?? 0) + $wallets->sum(fn ($w) => $w->value($prices) ?? 0),
+            'markets' => $chartCoins->isEmpty() ? [] : CryptoHolding::markets(),
+            'total' => $holdings->sum(fn ($h) => $h->value($prices) ?? 0) + $wallets->sum(fn ($w) => $w->value($prices) ?? 0),
         ]);
     }
 
@@ -31,13 +32,15 @@ class CryptoHoldingController extends Controller
         abort_unless(isset(CryptoHolding::COINS[$coin]), 404);
         $market = CryptoHolding::markets()[$coin] ?? null;
         $price = $market['price'] ?? CryptoHolding::prices()['idr'][$coin] ?? null;
+        PriceAlert::check(PriceAlert::where('coin', $coin)->whereNull('triggered_at')->get());
         $qty = $this->heldQuantities(CryptoHolding::where('coin', $coin)->get(), WalletAddress::all())[$coin] ?? null;
 
         return view('crypto.coin', [
-            'coin'  => $coin,
+            'coin' => $coin,
             'price' => $price,
-            'qty'   => $qty,
+            'qty' => $qty,
             'value' => $qty !== null && $price !== null ? (float) $qty * $price : null,
+            'alerts' => PriceAlert::where('coin', $coin)->orderBy('triggered_at')->orderBy('price')->get(),
         ]);
     }
 
@@ -100,16 +103,16 @@ class CryptoHoldingController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'coin'       => ['required', Rule::in(array_keys(CryptoHolding::COINS))],
-            'quantity'   => ['required', 'numeric', 'gt:0', 'max:999999999999999'],
+            'coin' => ['required', Rule::in(array_keys(CryptoHolding::COINS))],
+            'quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999999'],
             'cost_basis' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
-            'note'       => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:100'],
         ], [
-            'coin.required'     => 'Pilih koin.',
-            'coin.in'           => 'Koin tidak tersedia.',
+            'coin.required' => 'Pilih koin.',
+            'coin.in' => 'Koin tidak tersedia.',
             'quantity.required' => 'Jumlah koin wajib diisi.',
-            'quantity.gt'       => 'Jumlah koin harus lebih dari 0.',
-            'cost_basis.min'    => 'Modal tidak boleh negatif.',
+            'quantity.gt' => 'Jumlah koin harus lebih dari 0.',
+            'cost_basis.min' => 'Modal tidak boleh negatif.',
         ]);
     }
 }

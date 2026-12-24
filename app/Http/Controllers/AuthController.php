@@ -8,6 +8,7 @@ use App\Models\CryptoHolding;
 use App\Models\Debt;
 use App\Models\Passkey;
 use App\Models\PaymentRequest;
+use App\Models\PriceAlert;
 use App\Models\RecurringTransaction;
 use App\Models\SavingsGoal;
 use App\Models\Subscription;
@@ -338,6 +339,7 @@ class AuthController extends Controller
             'payment_requests' => $rows(PaymentRequest::class),
             'favorite_transactions' => $rows(TransactionTemplate::class),
             'biometric_devices' => $rows(Passkey::class),
+            'price_alerts' => $rows(PriceAlert::class),
         ];
 
         return response()->streamDownload(

@@ -57,6 +57,18 @@
     <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
 </form>
 
+@foreach ($priceAlerts as $alert)
+    <div class="alert alert-warn price-hit" role="status">
+        <x-icon name="bell" size="20" />
+        <span><a href="{{ route('crypto.coin', $alert->coin) }}">{{ $alert->label() }}</a> sudah tercapai, {{ $alert->triggered_at->diffForHumans() }}.</span>
+        <form action="{{ route('price-alerts.destroy', $alert) }}" method="POST">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="icon-btn" aria-label="Tutup peringatan {{ $alert->label() }}"><x-icon name="x" size="18" /></button>
+        </form>
+    </div>
+@endforeach
+
 @if ($favorites->isNotEmpty())
     {{-- Di luar form catat cepat: form tidak boleh bersarang --}}
     <div class="favorite-row" aria-label="Transaksi favorit">
