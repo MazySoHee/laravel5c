@@ -8,6 +8,7 @@ use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PaymentRequestController;
 use App\Http\Controllers\RecurringTransactionController;
 use App\Http\Controllers\ReportController;
@@ -58,6 +59,8 @@ Route::post('/login/wallet', [WalletLoginController::class, 'login'])->name('wal
 Route::middleware('auth')->group(function () {
     Route::get('/kunci', [AuthController::class, 'showLock'])->name('lock');
     Route::post('/kunci', [AuthController::class, 'unlock'])->name('lock.unlock')->middleware('throttle:5,1,unlock');
+    Route::post('/kunci/biometrik/opsi', [PasskeyController::class, 'unlockOptions'])->name('lock.biometric.options')->middleware('throttle:10,1,lock.biometric');
+    Route::post('/kunci/biometrik', [PasskeyController::class, 'unlock'])->name('lock.biometric')->middleware('throttle:10,1,lock.biometric');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
@@ -70,6 +73,9 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/transactions/ekspor', [TransactionController::class, 'export'])->name('transactions.export');
     Route::get('/transactions/impor', [TransactionImportController::class, 'create'])->name('transactions.import');
     Route::post('/transactions/impor', [TransactionImportController::class, 'store'])->name('transactions.import.store')->middleware('throttle:10,1,transactions.import');
+    Route::post('/saya/biometrik/opsi', [PasskeyController::class, 'options'])->name('passkeys.options')->middleware('throttle:5,1,passkeys.options');
+    Route::post('/saya/biometrik', [PasskeyController::class, 'store'])->name('passkeys.store')->middleware('throttle:5,1,passkeys.store');
+    Route::delete('/saya/biometrik/{passkey}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{favorite}/pakai', [TransactionTemplateController::class, 'use'])->name('favorites.use')->middleware('throttle:30,1,favorites.use');
     Route::delete('/favorit/{favorite}', [TransactionTemplateController::class, 'destroy'])->name('favorites.destroy');
