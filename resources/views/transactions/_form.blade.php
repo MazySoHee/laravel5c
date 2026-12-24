@@ -93,6 +93,13 @@
     @error('receipt') <div class="error-text" id="receipt-error">{{ $message }}</div> @enderror
 </div>
 
+@unless ($transaction)
+    <label class="check" style="margin: 16px 0 0">
+        <input type="checkbox" name="save_favorite" value="1" @checked(old('save_favorite'))>
+        <span>Simpan sebagai favorit (catat ulang sekali ketuk dari Beranda)</span>
+    </label>
+@endunless
+
 <button type="submit" class="btn btn-block" style="margin-top: 24px;">{{ $submitLabel }}</button>
 
 {{-- Ganti tipe: lepas pilihan kategori yang kini tersembunyi --}}

@@ -43,6 +43,35 @@
     </nav>
 </section>
 
+<form action="{{ route('transactions.quick') }}" method="POST" class="panel quick-add">
+    @csrf
+    <label class="label" for="quick">Catat cepat</label>
+    <div class="quick-row">
+        <input class="input @error('quick') is-invalid @enderror" type="text" name="quick" id="quick" maxlength="200"
+               value="{{ old('quick') }}" placeholder="kopi 25rb · +gaji 5jt" autocomplete="off" enterkeyhint="send"
+               aria-describedby="quick-hint @error('quick') quick-error @enderror" @error('quick') aria-invalid="true" @enderror>
+        <button type="submit" class="btn" aria-label="Simpan catatan cepat"><x-icon name="check" size="20" /></button>
+    </div>
+    @error('quick') <div class="error-text" id="quick-error">{{ $message }}</div> @enderror
+    <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
+</form>
+
+@if ($favorites->isNotEmpty())
+    {{-- Di luar form catat cepat: form tidak boleh bersarang --}}
+    <div class="favorite-row" aria-label="Transaksi favorit">
+        @foreach ($favorites as $fav)
+            <form action="{{ route('favorites.use', $fav) }}" method="POST">
+                @csrf
+                <button type="submit" class="choice favorite-chip" aria-label="Catat {{ $fav->label() }} {{ $rp($fav->amount) }} hari ini">
+                    <x-cat-icon :icon="$fav->category->icon" :label="$fav->category->name" :size="16" />
+                    {{ $fav->label() }} <small class="money">{{ $rp($fav->amount) }}</small>
+                </button>
+            </form>
+        @endforeach
+        <a href="{{ route('favorites.index') }}" class="choice choice-new" aria-label="Atur favorit"><x-icon name="pencil" size="16" /></a>
+    </div>
+@endif
+
 <nav class="panel menu-grid" aria-label="Menu">
     @foreach ([
         [route('accounts.index'), 'wallet', 'Akun', 'blue'],
@@ -153,6 +182,54 @@
         <span class="amount money">{{ $rp($cryptoValue) }}</span>
         <x-icon name="chevron-right" size="18" />
     </a>
+@endif
+
+@if ($insights || $projection)
+    <div class="section-head">
+        <h2 class="section-title">Wawasan Bulan Ini</h2>
+        <a href="{{ route('reports.index') }}" class="link">Laporan</a>
+    </div>
+@endif
+
+@if ($projection)
+    @php $short = $projection['end'] < 0; @endphp
+    <section class="panel projection {{ $short ? 'is-over' : '' }}" aria-labelledby="projection-title">
+        <div class="projection-head">
+            <span class="cat-icon {{ $short ? 'expense' : 'income' }}" aria-hidden="true"><x-icon :name="$short ? 'alert-circle' : 'target'" /></span>
+            <span class="list-body">
+                <span class="list-title" id="projection-title">Perkiraan saldo {{ now()->endOfMonth()->translatedFormat('j F') }}</span>
+                <span class="list-sub">{{ $short ? 'Saldo diperkirakan tidak cukup sampai akhir bulan' : 'Bila kebiasaan belanja tetap sama' }}</span>
+            </span>
+            <span class="amount money {{ $short ? 'is-expense' : '' }}">{{ $rp($projection['end']) }}</span>
+        </div>
+        <dl class="projection-rows">
+            <div><dt>Saldo sekarang</dt><dd class="amount money">{{ $rp($projection['balance']) }}</dd></div>
+            @if ($projection['income'] > 0)
+                <div><dt>Pemasukan terjadwal</dt><dd class="amount money is-income">+{{ $rp($projection['income']) }}</dd></div>
+            @endif
+            @if ($projection['bills'] > 0)
+                <div><dt>Tagihan & transaksi berulang</dt><dd class="amount money is-expense">-{{ $rp($projection['bills']) }}</dd></div>
+            @endif
+            @if ($projection['days'] > 0)
+                <div><dt>Belanja harian ({{ $projection['days'] }} hari × <span class="money">{{ $rp($projection['perDay']) }}</span>)</dt><dd class="amount money is-expense">-{{ $rp($projection['daily']) }}</dd></div>
+            @endif
+        </dl>
+    </section>
+@endif
+
+@if ($insights)
+    <ul class="panel list" aria-label="Wawasan pengeluaran bulan ini" style="margin-top: 10px">
+        @foreach ($insights as $tip)
+            <li class="list-item">
+                <span class="cat-icon {{ $tip['tone'] }}" aria-hidden="true"><x-icon :name="$tip['icon']" /></span>
+                <span class="list-body">
+                    <span class="list-title">{{ $tip['title'] }}</span>
+                    <span class="list-sub">{{ $tip['sub'] }}</span>
+                </span>
+                <span class="amount money">{{ $rp($tip['amount']) }}</span>
+            </li>
+        @endforeach
+    </ul>
 @endif
 
 <div class="section-head">

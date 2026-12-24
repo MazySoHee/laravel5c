@@ -18,6 +18,31 @@
     <button type="submit" class="btn btn-block">Buka</button>
 </form>
 
+@if (\App\Models\Passkey::exists())
+    <div class="auth-form" id="biometric-unlock" hidden>
+        <div class="error-text" id="biometric-error" role="alert"></div>
+        <button type="button" class="btn btn-ghost btn-block" id="biometric-btn"><x-icon name="fingerprint" size="18" /> Buka dengan sidik jari / Face ID</button>
+    </div>
+    @include('partials.webauthn')
+    <script>
+        (function () {
+            if (!sakuriaBiometric.supported()) return; // tanpa dukungan, tombol tetap tersembunyi dan PIN tetap bisa dipakai
+            var box = document.getElementById('biometric-unlock'), btn = document.getElementById('biometric-btn'), err = document.getElementById('biometric-error');
+            box.hidden = false;
+            btn.addEventListener('click', async function () {
+                err.textContent = '';
+                btn.disabled = true;
+                try {
+                    location.href = (await sakuriaBiometric.unlock('{{ route('lock.biometric.options') }}', '{{ route('lock.biometric') }}')).redirect;
+                } catch (e) {
+                    err.textContent = e.message;
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
+@endif
+
 {{-- Lupa PIN hanya untuk tamu, jadi pengguna harus keluar dulu --}}
 <form action="{{ route('logout') }}" method="POST" class="auth-form">
     @csrf

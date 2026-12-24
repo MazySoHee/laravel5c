@@ -451,6 +451,8 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .menu-body { padding: 4px 14px 16px; }
 .menu-body .field:last-of-type { margin-bottom: 16px; }
 .menu-note { margin: 0 0 14px; }
+.passkey-list { margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.passkey-list .list-item { min-height: 56px; padding: 6px 0; }
 .menu-body .hint { margin-bottom: 12px; }
 .theme-toggle .icon-sun { display: none; }
 [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
@@ -616,6 +618,22 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .menu-icon.is-orange { background: var(--orange-soft); color: var(--orange-text); }
 .hero + .panel { position: relative; margin-top: -36px; }
 .hero + .panel + * { margin-top: 14px; }
+.quick-add { padding: 14px 14px 12px; }
+.quick-row { display: flex; gap: 8px; }
+.quick-row .input { flex: 1; min-width: 0; }
+.quick-row .btn { flex-shrink: 0; width: 48px; padding: 0; }
+.quick-add .hint { margin-bottom: 0; }
+.favorite-row { display: flex; gap: 8px; margin-top: 10px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
+.favorite-row form { margin: 0; flex-shrink: 0; }
+.favorite-row + .panel { margin-top: 14px; }
+.projection { padding: 12px 14px; }
+.projection.is-over { background: var(--expense-soft); border-color: var(--expense-border); }
+.projection-head { display: flex; align-items: center; gap: 12px; }
+.projection-rows { margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); }
+.projection-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; color: var(--muted); }
+.projection-rows dd { margin: 0; font-size: 13px; }
+.favorite-chip { cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.favorite-row .choice-new { flex-shrink: 0; width: 44px; justify-content: center; padding: 0; }
 
 /* Kartu ringkasan berangka besar */
 .summary { padding: 18px 18px 8px; }

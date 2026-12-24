@@ -88,6 +88,68 @@
     </div>
 </details>
 
+@php $passkeys = \App\Models\Passkey::orderBy('id')->get(); @endphp
+<details class="menu-details" id="biometric">
+    <summary class="list-item">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="fingerprint" /></span>
+        <span class="list-body"><span class="list-title">Sidik jari / Face ID</span>
+            <span class="list-sub">{{ $passkeys->isEmpty() ? 'Belum aktif' : 'Aktif di '.$passkeys->count().' perangkat' }}</span></span>
+        <x-icon name="chevron-right" size="18" class="menu-chevron" />
+    </summary>
+    <div class="menu-body">
+        <p class="hint menu-note">Buka layar kunci dengan sensor sidik jari, wajah, atau Windows Hello di perangkat ini. Data biometrik tidak pernah dikirim ke Sakuria; perangkatmu hanya menandatangani tantangan sekali pakai.</p>
+        @if ($passkeys->isNotEmpty())
+            <ul class="list passkey-list" aria-label="Perangkat biometrik terdaftar">
+                @foreach ($passkeys as $key)
+                    <li class="list-item">
+                        <span class="list-body">
+                            <span class="list-title">{{ $key->name }}</span>
+                            <span class="list-sub">{{ $key->last_used_at ? 'Terakhir dipakai '.$key->last_used_at->diffForHumans() : 'Didaftarkan '.$key->created_at->translatedFormat('j M Y') }}</span>
+                        </span>
+                        <form action="{{ route('passkeys.destroy', $key) }}" method="POST" onsubmit="return confirm('Hapus {{ $key->name }}? Layar kunci di perangkat itu kembali memakai PIN.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="icon-btn is-danger" aria-label="Hapus {{ $key->name }}"><x-icon name="trash" size="18" /></button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        <div id="biometric-form">
+            <div class="field">
+                <label class="label" for="biometric_pin">PIN saat ini</label>
+                <input class="input input-pin" type="password" id="biometric_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                       placeholder="••••••" autocomplete="current-password" aria-describedby="biometric-error">
+            </div>
+            <div class="error-text" id="biometric-error" role="alert"></div>
+            <button type="button" class="btn btn-ghost btn-block" id="biometric-add"><x-icon name="fingerprint" size="18" /> Aktifkan di perangkat ini</button>
+        </div>
+        <p class="hint" id="biometric-unsupported" hidden>Browser ini belum mendukung biometrik, atau Sakuria dibuka lewat alamat yang tidak aman (bukan HTTPS/localhost).</p>
+    </div>
+</details>
+@include('partials.webauthn')
+<script>
+    (function () {
+        var btn = document.getElementById('biometric-add'), err = document.getElementById('biometric-error'), pin = document.getElementById('biometric_pin');
+        if (!sakuriaBiometric.supported()) {
+            document.getElementById('biometric-form').hidden = true;
+            document.getElementById('biometric-unsupported').hidden = false;
+            return;
+        }
+        btn.addEventListener('click', async function () {
+            err.textContent = '';
+            if (!/^[0-9]{6}$/.test(pin.value)) { err.textContent = 'Masukkan PIN 6 digit untuk konfirmasi.'; pin.focus(); return; }
+            btn.disabled = true;
+            try {
+                location.href = (await sakuriaBiometric.register('{{ route('passkeys.options') }}', '{{ route('passkeys.store') }}', pin.value)).redirect;
+            } catch (e) {
+                err.textContent = e.message;
+                btn.disabled = false;
+            }
+        });
+    })();
+</script>
+
 @php
     $tfaSetup = session('two_factor_setup');
     $openTfa = $tfaSetup || session('recovery_codes') || $errors->hasAny(['tfa_pin', 'tfa_code', 'tfa_off_pin', 'tfa_codes_pin']);
@@ -279,6 +341,13 @@
         <a href="{{ route('subscriptions.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="repeat" /></span>
             <span class="list-body"><span class="list-title">Langganan</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
+        <a href="{{ route('favorites.index') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="heart" /></span>
+            <span class="list-body"><span class="list-title">Transaksi Favorit</span></span>
             <x-icon name="chevron-right" size="18" />
         </a>
     </li>

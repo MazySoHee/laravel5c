@@ -6,11 +6,13 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\CryptoHolding;
 use App\Models\Debt;
+use App\Models\Passkey;
 use App\Models\PaymentRequest;
 use App\Models\RecurringTransaction;
 use App\Models\SavingsGoal;
 use App\Models\Subscription;
 use App\Models\Transaction;
+use App\Models\TransactionTemplate;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\WalletAddress;
@@ -334,6 +336,8 @@ class AuthController extends Controller
             'crypto_holdings' => $rows(CryptoHolding::class),
             'wallet_addresses' => $rows(WalletAddress::class),
             'payment_requests' => $rows(PaymentRequest::class),
+            'favorite_transactions' => $rows(TransactionTemplate::class),
+            'biometric_devices' => $rows(Passkey::class),
         ];
 
         return response()->streamDownload(

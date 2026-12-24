@@ -36,6 +36,13 @@
             </div>
         @endif
 
+        @if (session('info'))
+            <div class="alert alert-warn" role="status">
+                <x-icon name="alert-circle" size="20" />
+                <span>{{ session('info') }}</span>
+            </div>
+        @endif
+
         @if (session('error'))
             <div class="alert alert-error" role="alert">
                 <x-icon name="alert-circle" size="20" />

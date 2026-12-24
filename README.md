@@ -11,11 +11,15 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 **Keuangan**
 - **Kartu dompet:** uang tunai, rekening bank, dan e-wallet tampil sebagai kartu bertumpuk. Saldo diperbarui otomatis di setiap transaksi.
 - **Transaksi:** pemasukan dan pengeluaran per kategori, dengan catatan dan **foto struk** opsional (disimpan privat).
+- **Catat cepat:** ketik "kopi 25rb", "bensin 1,5jt", atau "+gaji 5jt" di Beranda. Kategori dan akun ditebak dari transaksi dengan keterangan serupa sehingga langsung tersimpan; bila belum ada riwayatnya, form lengkap terbuka sudah terisi dan cukup pilih kategori sekali.
+- **Transaksi favorit:** centang "Simpan sebagai favorit" saat menambah transaksi (misalnya parkir atau bensin), lalu catat ulang dengan sekali ketuk dari Beranda. Maksimal 8 favorit, diatur di menu Saya → Transaksi Favorit.
 - **Riwayat dan filter:** filter per bulan, tipe, akun, dan kategori, plus **pencarian** lewat keterangan.
 - **Transfer antar akun:** saldo kedua akun disesuaikan, dan transfer bisa dibatalkan.
 - **Transaksi berulang:** gaji, kos, dan langganan dicatat otomatis setiap bulan (tanggal 1–28).
 - **Penyesuaian saldo:** mengubah saldo di form akun dicatat sebagai transaksi "Penyesuaian Saldo", jadi riwayat tetap akurat.
 - **Anggaran bulanan:** batas per kategori pengeluaran, dengan peringatan "hampir habis" (80%) dan "terlampaui".
+- **Wawasan bulan ini:** Beranda menampilkan maksimal tiga wawasan: naik/turun pengeluaran dibanding periode yang sama bulan lalu (tanggal 1 s.d. hari ini), kategori yang paling naik, kategori terbesar, atau rata-rata per hari. Dihitung dari transaksi sendiri, tanpa layanan luar.
+- **Perkiraan saldo akhir bulan:** saldo sekarang ditambah pemasukan terjadwal, dikurangi tagihan langganan dan transaksi berulang yang belum dicatat, serta rata-rata belanja harian (di luar tagihan) dikali sisa hari. Kartunya berubah merah bila saldo diperkirakan tidak cukup.
 - **Laporan:** grafik ringkasan bulanan, plus **perbandingan dengan bulan lalu**: pemasukan, pengeluaran, dan tiap kategori diberi tanda naik/turun dalam persen, dan kategori dengan kenaikan terbesar ditonjolkan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
 - **Utang & piutang:** catat uang yang dipinjam atau dipinjamkan, lengkap dengan jatuh tempo, tanda "lewat jatuh tempo", total utang/piutang/bersih, dan tombol tandai lunas. Hanya catatan, saldo kartu tidak berubah.
@@ -49,6 +53,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Verifikasi dua langkah (2FA TOTP):** bisa diaktifkan di menu Saya dengan scan QR di Google Authenticator atau aplikasi sejenis. Setelah aktif, setiap masuk (lewat PIN maupun wallet) meminta kode 6 digit yang berganti tiap 30 detik. Kode yang sudah dipakai ditolak, 5 kali salah mengharuskan PIN dimasukkan ulang, dan 8 **kode cadangan** sekali pakai disediakan untuk saat HP hilang (bisa dibuat ulang dengan PIN). Rahasia dan kode cadangan disimpan terenkripsi. Semuanya dihitung di server sendiri, tanpa SMS atau layanan berbayar.
 - **Perangkat masuk:** menu Saya menampilkan perangkat yang sedang masuk (browser, sistem, IP, terakhir aktif). Dengan PIN, semua perangkat lain bisa dikeluarkan sekaligus, termasuk yang memakai "Ingat saya".
 - **Layar kunci PIN:** setelah 10 menit tidak dipakai, atau saat masuk lewat "Ingat saya", aplikasi meminta PIN lagi.
+- **Buka kunci dengan sidik jari / Face ID:** daftarkan sensor perangkat (WebAuthn, termasuk Windows Hello) di Saya → Keamanan dengan konfirmasi PIN, lalu layar kunci bisa dibuka tanpa mengetik PIN. Data biometrik tidak pernah meninggalkan perangkat; server hanya menyimpan kunci publik dan memverifikasi tanda tangan ES256/RS256, origin, challenge sekali pakai, dan penghitung anti-salin. Hanya berjalan lewat HTTPS atau `localhost`.
 - Header keamanan (CSP, anti-iframe, HSTS lewat HTTPS).
 - Ekspor CSV aman dari *formula injection*.
 - **Pemantauan error bawaan:** error dicatat di log harian (`storage/logs/laravel-YYYY-MM-DD.log`) beserta ID pengguna dan nama rute, tanpa URL atau isi form. Bila `ERROR_ALERT_EMAIL` diisi, email peringatan dikirim maksimal sekali per jam untuk setiap error yang sama.
