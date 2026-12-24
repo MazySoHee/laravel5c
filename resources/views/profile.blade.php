@@ -345,6 +345,13 @@
         </a>
     </li>
     <li>
+        <a href="{{ route('calendar.index') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="calendar" /></span>
+            <span class="list-body"><span class="list-title">Kalender Keuangan</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <a href="{{ route('favorites.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="heart" /></span>
             <span class="list-body"><span class="list-title">Transaksi Favorit</span></span>

@@ -31,6 +31,19 @@ class Subscription extends Model
         return $this->cycle === 'yearly' ? (float) $this->amount / 12 : (float) $this->amount;
     }
 
+    /** Semua tanggal tagihan yang belum dicatat dalam rentang [$from, $to] */
+    public function occurrencesIn(Carbon $from, Carbon $to): array
+    {
+        $dates = [];
+        for ($d = $this->next_billing_on->copy(); $d->lte($to) && count($dates) < 40; $d = $this->nextAfter($d)) {
+            if ($d->gte($from)) {
+                $dates[] = $d->copy();
+            }
+        }
+
+        return $dates;
+    }
+
     /** Tanggal tagihan berikutnya setelah $date, kembali ke billing_day bila bulannya cukup panjang */
     public function nextAfter(Carbon $date): Carbon
     {
@@ -48,12 +61,12 @@ class Subscription extends Model
         while ($this->next_billing_on->lte($today)) {
             DB::transaction(function () {
                 Transaction::record([
-                    'user_id'          => $this->user_id,
-                    'account_id'       => $this->account_id,
-                    'category_id'      => $this->category_id,
-                    'type'             => 'expense',
-                    'amount'           => $this->amount,
-                    'description'      => 'Langganan ' . $this->name,
+                    'user_id' => $this->user_id,
+                    'account_id' => $this->account_id,
+                    'category_id' => $this->category_id,
+                    'type' => 'expense',
+                    'amount' => $this->amount,
+                    'description' => 'Langganan '.$this->name,
                     'transaction_date' => $this->next_billing_on->toDateString(),
                 ]);
                 $this->next_billing_on = $this->nextAfter($this->next_billing_on);

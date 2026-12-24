@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\DashboardController;
@@ -76,6 +77,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::post('/saya/biometrik/opsi', [PasskeyController::class, 'options'])->name('passkeys.options')->middleware('throttle:5,1,passkeys.options');
     Route::post('/saya/biometrik', [PasskeyController::class, 'store'])->name('passkeys.store')->middleware('throttle:5,1,passkeys.store');
     Route::delete('/saya/biometrik/{passkey}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+    Route::get('/kalender', [CalendarController::class, 'index'])->name('calendar.index');
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{favorite}/pakai', [TransactionTemplateController::class, 'use'])->name('favorites.use')->middleware('throttle:30,1,favorites.use');
     Route::delete('/favorit/{favorite}', [TransactionTemplateController::class, 'destroy'])->name('favorites.destroy');

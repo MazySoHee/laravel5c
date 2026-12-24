@@ -81,7 +81,7 @@
         [route('goals.index'), 'landmark', 'Tabungan', 'green'],
         [route('subscriptions.index'), 'repeat', 'Langganan', 'orange'],
         [route('recurring.index'), 'list', 'Berulang', 'blue'],
-        [route('categories.index'), 'tag', 'Kategori', 'green'],
+        [route('calendar.index'), 'calendar', 'Kalender', 'green'],
     ] as [$url, $icon, $label, $tone])
         <a href="{{ $url }}" class="menu-item">
             <span class="menu-icon is-{{ $tone }}" aria-hidden="true"><x-icon :name="$icon" size="24" /></span>

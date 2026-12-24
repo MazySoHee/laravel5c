@@ -28,6 +28,19 @@ class RecurringTransaction extends Model
         return $run->lt($today) ? $run->addMonthNoOverflow() : $run;
     }
 
+    /** Semua tanggal jadwal yang belum dicatat dalam rentang [$from, $to] (sama dengan cara runDue memajukan jadwal) */
+    public function occurrencesIn(Carbon $from, Carbon $to): array
+    {
+        $dates = [];
+        for ($d = $this->next_run_on->copy(); $d->lte($to) && count($dates) < 40; $d = $d->copy()->addMonthNoOverflow()->day($this->day_of_month)) {
+            if ($d->gte($from)) {
+                $dates[] = $d->copy();
+            }
+        }
+
+        return $dates;
+    }
+
     /** Catat semua jadwal yang sudah jatuh tempo (termasuk yang terlewat), lalu majukan ke bulan berikutnya */
     public function runDue(?Carbon $today = null): int
     {
@@ -37,12 +50,12 @@ class RecurringTransaction extends Model
         while ($this->next_run_on->lte($today)) {
             DB::transaction(function () {
                 Transaction::record([
-                    'user_id'          => $this->user_id,
-                    'account_id'       => $this->account_id,
-                    'category_id'      => $this->category_id,
-                    'type'             => $this->type,
-                    'amount'           => $this->amount,
-                    'description'      => $this->description,
+                    'user_id' => $this->user_id,
+                    'account_id' => $this->account_id,
+                    'category_id' => $this->category_id,
+                    'type' => $this->type,
+                    'amount' => $this->amount,
+                    'description' => $this->description,
                     'transaction_date' => $this->next_run_on->toDateString(),
                 ]);
                 $this->next_run_on = $this->next_run_on->copy()->addMonthNoOverflow()->day($this->day_of_month);
