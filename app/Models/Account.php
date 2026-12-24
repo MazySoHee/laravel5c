@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Account extends Model
 {
@@ -17,14 +18,14 @@ class Account extends Model
      * Semua cukup gelap agar teks putih di atasnya tetap terbaca.
      */
     public const COLORS = [
-        'ocean'  => ['Laut', '#0369A1', '#1E3A8A'],
+        'ocean' => ['Laut', '#0369A1', '#1E3A8A'],
         'sunset' => ['Senja', '#C2410C', '#7C2D12'],
-        'royal'  => ['Ungu', '#6D28D9', '#3B0764'],
+        'royal' => ['Ungu', '#6D28D9', '#3B0764'],
         'forest' => ['Hutan', '#047857', '#064E3B'],
-        'berry'  => ['Beri', '#BE185D', '#701A75'],
-        'gold'   => ['Emas', '#B45309', '#713F12'],
-        'teal'   => ['Toska', '#0F766E', '#134E4A'],
-        'night'  => ['Malam', '#334155', '#020617'],
+        'berry' => ['Beri', '#BE185D', '#701A75'],
+        'gold' => ['Emas', '#B45309', '#713F12'],
+        'teal' => ['Toska', '#0F766E', '#134E4A'],
+        'night' => ['Malam', '#334155', '#020617'],
     ];
 
     /** Warna bawaan jika pengguna tidak memilih */
@@ -66,10 +67,23 @@ class Account extends Model
         $available = $startBalance + $in;
 
         return [
-            'start'   => $startBalance,
-            'in'      => $in,
-            'out'     => $out,
+            'start' => $startBalance,
+            'in' => $in,
+            'out' => $out,
             'usedPct' => $available > 0 ? (int) min(100, round($out / $available * 100)) : ($out > 0 ? 100 : 0),
         ];
+    }
+
+    /**
+     * Total saldo semua akun pada akhir hari $at: saldo sekarang dikurangi transaksi sesudahnya.
+     * Transfer antarakun sendiri tidak mengubah total, jadi tidak perlu dihitung.
+     * shortcut: saldo awal akun baru dianggap sudah ada sejak dulu; catat transaksi saldo awal bila riwayat perlu tepat.
+     */
+    public static function totalAt(Carbon $at): float
+    {
+        $after = Transaction::where('transaction_date', '>', $at->toDateString().' 23:59:59')
+            ->selectRaw('type, SUM(amount) as total')->groupBy('type')->pluck('total', 'type');
+
+        return (float) static::sum('balance') - (float) ($after['income'] ?? 0) + (float) ($after['expense'] ?? 0);
     }
 }

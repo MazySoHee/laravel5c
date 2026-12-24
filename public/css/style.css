@@ -557,6 +557,12 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .hbar-meta > span:last-child { white-space: nowrap; }
 .hbar-track { height: 10px; }
 .hbar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--chart-expense); }
+.hbar-fill.is-positive { background: var(--chart-income); }
+/* Kekayaan bersih */
+.networth-hero { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; }
+.networth-total { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.chip-delta.is-up { color: var(--chart-income); }
+.chip-delta.is-down { color: var(--chart-expense); }
 
 .legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; color: var(--text-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
