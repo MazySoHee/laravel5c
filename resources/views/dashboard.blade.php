@@ -184,6 +184,25 @@
     </a>
 @endif
 
+@if ($insights)
+    <div class="section-head">
+        <h2 class="section-title">Wawasan Bulan Ini</h2>
+        <a href="{{ route('reports.index') }}" class="link">Laporan</a>
+    </div>
+    <ul class="panel list" aria-label="Wawasan pengeluaran bulan ini">
+        @foreach ($insights as $tip)
+            <li class="list-item">
+                <span class="cat-icon {{ $tip['tone'] }}" aria-hidden="true"><x-icon :name="$tip['icon']" /></span>
+                <span class="list-body">
+                    <span class="list-title">{{ $tip['title'] }}</span>
+                    <span class="list-sub">{{ $tip['sub'] }}</span>
+                </span>
+                <span class="amount money">{{ $rp($tip['amount']) }}</span>
+            </li>
+        @endforeach
+    </ul>
+@endif
+
 <div class="section-head">
     <h2 class="section-title">Kartu Saya</h2>
     <a href="{{ route('accounts.index') }}" class="link">Lihat semua</a>

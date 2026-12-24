@@ -56,10 +56,12 @@ class DashboardController extends Controller
         // Kartu yang tampil bertumpuk di Beranda
         $accounts = Account::orderBy('id')->limit(4)->get();
         $favorites = TransactionTemplate::with('category')->orderBy('id')->get();
+        $insights = Transaction::insights();
 
         return view('dashboard', compact(
             'accounts',
             'favorites',
+            'insights',
             'budgetStates',
             'cryptoValue',
             'upcomingSubs',

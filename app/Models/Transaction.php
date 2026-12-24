@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,66 @@ class Transaction extends Model
 
         return $recent->first(fn ($t) => mb_strtolower($t->description) === $key)
             ?? $recent->first(fn ($t) => strtok(mb_strtolower($t->description), ' ') === $firstWord);
+    }
+
+    /**
+     * Wawasan pengeluaran bulan berjalan untuk Beranda. Pembandingnya periode yang sama
+     * bulan lalu (tanggal 1 s.d. hari ini) supaya awal bulan tidak terlihat "hemat" palsu.
+     *
+     * @return list<array{icon: string, tone: string, title: string, sub: string, amount: float}>
+     */
+    public static function insights(?Carbon $today = null): array
+    {
+        $today ??= now();
+        $start = $today->copy()->startOfMonth();
+        $prevStart = $start->copy()->subMonth();
+        $prevEnd = $prevStart->copy()->addDays(min($today->day, $prevStart->daysInMonth) - 1);
+
+        // Akhir rentang pakai 23:59:59: SQLite (tes) menyimpan tanggal sebagai '2027-02-28 00:00:00'
+        $now = static::expenseByCategory($start->toDateString(), $today->toDateString().' 23:59:59');
+        $total = $now->sum();
+        if ($total <= 0) {
+            return [];
+        }
+        $prev = static::expenseByCategory($prevStart->toDateString(), $prevEnd->toDateString().' 23:59:59');
+        $prevTotal = $prev->sum();
+        $names = Category::whereIn('id', $now->keys())->pluck('name', 'id');
+        $pct = fn ($a, $b) => (int) round(abs($a - $b) / $b * 100);
+        $range = '1–'.$prevEnd->day.' '.$prevStart->translatedFormat('F');
+        $out = [];
+
+        if ($prevTotal > 0 && $pct($total, $prevTotal) >= 5) {
+            $up = $total > $prevTotal;
+            $out[] = [
+                'icon' => $up ? 'arrow-up-circle' : 'arrow-down-circle', 'tone' => $up ? 'expense' : 'income',
+                'title' => 'Pengeluaran '.($up ? 'naik ' : 'turun ').$pct($total, $prevTotal).'%',
+                'sub' => "Dibanding tanggal {$range}", 'amount' => $total,
+            ];
+        }
+
+        $rise = $now->filter(fn ($v, $id) => ($prev[$id] ?? 0) > 0 && $v > $prev[$id] && $pct($v, $prev[$id]) >= 10)
+            ->sortByDesc(fn ($v, $id) => $v - $prev[$id]);
+        if ($id = $rise->keys()->first()) {
+            $out[] = [
+                'icon' => 'trending-up', 'tone' => 'expense',
+                'title' => $names[$id].' naik '.$pct($now[$id], $prev[$id]).'%',
+                'sub' => 'Kategori yang paling naik dari bulan lalu', 'amount' => $now[$id],
+            ];
+        }
+
+        $topId = $now->sortDesc()->keys()->first();
+        $out[] = [
+            'icon' => 'bar-chart', 'tone' => '',
+            'title' => 'Terbesar: '.$names[$topId].' ('.(int) round($now[$topId] / $total * 100).'%)',
+            'sub' => 'Dari seluruh pengeluaran bulan ini', 'amount' => $now[$topId],
+        ];
+        $out[] = [
+            'icon' => 'equal', 'tone' => '',
+            'title' => 'Rata-rata per hari',
+            'sub' => 'Tanggal 1 sampai hari ini ('.$today->day.' hari)', 'amount' => round($total / $today->day),
+        ];
+
+        return array_slice($out, 0, 3);
     }
 
     /** Pengaruh transaksi ke saldo: income = +amount, expense = -amount */

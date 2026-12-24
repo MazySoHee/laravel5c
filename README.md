@@ -18,6 +18,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Transaksi berulang:** gaji, kos, dan langganan dicatat otomatis setiap bulan (tanggal 1–28).
 - **Penyesuaian saldo:** mengubah saldo di form akun dicatat sebagai transaksi "Penyesuaian Saldo", jadi riwayat tetap akurat.
 - **Anggaran bulanan:** batas per kategori pengeluaran, dengan peringatan "hampir habis" (80%) dan "terlampaui".
+- **Wawasan bulan ini:** Beranda menampilkan maksimal tiga wawasan: naik/turun pengeluaran dibanding periode yang sama bulan lalu (tanggal 1 s.d. hari ini), kategori yang paling naik, kategori terbesar, atau rata-rata per hari. Dihitung dari transaksi sendiri, tanpa layanan luar.
 - **Laporan:** grafik ringkasan bulanan, plus **perbandingan dengan bulan lalu**: pemasukan, pengeluaran, dan tiap kategori diberi tanda naik/turun dalam persen, dan kategori dengan kenaikan terbesar ditonjolkan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
 - **Utang & piutang:** catat uang yang dipinjam atau dipinjamkan, lengkap dengan jatuh tempo, tanda "lewat jatuh tempo", total utang/piutang/bersih, dan tombol tandai lunas. Hanya catatan, saldo kartu tidak berubah.
