@@ -13,6 +13,7 @@
     <div class="hero-top">
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
         <div class="head-actions">
+            <a href="{{ route('search') }}" class="hero-btn" aria-label="Cari"><x-icon name="search" size="20" /></a>
             <button type="button" class="hero-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
                 <x-icon name="eye" size="20" data-eye="show" />
                 <x-icon name="eye-off" size="20" data-eye="hide" hidden />
@@ -56,6 +57,18 @@
     <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
 </form>
 
+@foreach ($priceAlerts as $alert)
+    <div class="alert alert-warn price-hit" role="status">
+        <x-icon name="bell" size="20" />
+        <span><a href="{{ route('crypto.coin', $alert->coin) }}">{{ $alert->label() }}</a> sudah tercapai, {{ $alert->triggered_at->diffForHumans() }}.</span>
+        <form action="{{ route('price-alerts.destroy', $alert) }}" method="POST">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="icon-btn" aria-label="Tutup peringatan {{ $alert->label() }}"><x-icon name="x" size="18" /></button>
+        </form>
+    </div>
+@endforeach
+
 @if ($favorites->isNotEmpty())
     {{-- Di luar form catat cepat: form tidak boleh bersarang --}}
     <div class="favorite-row" aria-label="Transaksi favorit">
@@ -81,7 +94,7 @@
         [route('goals.index'), 'landmark', 'Tabungan', 'green'],
         [route('subscriptions.index'), 'repeat', 'Langganan', 'orange'],
         [route('recurring.index'), 'list', 'Berulang', 'blue'],
-        [route('categories.index'), 'tag', 'Kategori', 'green'],
+        [route('calendar.index'), 'calendar', 'Kalender', 'green'],
     ] as [$url, $icon, $label, $tone])
         <a href="{{ $url }}" class="menu-item">
             <span class="menu-icon is-{{ $tone }}" aria-hidden="true"><x-icon :name="$icon" size="24" /></span>

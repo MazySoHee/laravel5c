@@ -529,6 +529,26 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .meter-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 
 .month-nav { display: flex; align-items: center; justify-content: space-between; padding: 4px; margin-bottom: 12px; }
+/* Kalender keuangan */
+.cal { padding: 10px 8px 12px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-head span { padding: 4px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+.cal-day {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    min-height: 54px; padding: 4px 1px; border-radius: var(--radius-sm);
+    color: var(--text); text-decoration: none; transition: background .15s;
+}
+.cal-day:hover { background: var(--surface-2); }
+.cal-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 600; }
+.cal-day.is-today .cal-num { color: var(--primary-text); outline: 1.5px solid var(--primary); }
+.cal-day.is-selected { background: var(--surface-2); }
+.cal-day.is-selected .cal-num { background: var(--primary); color: #fff; outline: 0; }
+.cal-amt { max-width: 100%; overflow: hidden; font-size: 10px; font-weight: 600; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cal-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.cal-day .cal-dot { position: absolute; top: 4px; right: 4px; }
+.cal-legend { display: flex; align-items: center; gap: 6px; margin: 10px 6px 0; font-size: 12px; color: var(--muted); }
+.cal-date { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 40px; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.cal-date strong { font-size: 18px; line-height: 1.1; color: var(--text); }
 .chart-card { padding: 16px; margin-bottom: 12px; }
 .chart-card .section-title { margin-bottom: 12px; }
 .hbars { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -537,6 +557,12 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .hbar-meta > span:last-child { white-space: nowrap; }
 .hbar-track { height: 10px; }
 .hbar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--chart-expense); }
+.hbar-fill.is-positive { background: var(--chart-income); }
+/* Kekayaan bersih */
+.networth-hero { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; }
+.networth-total { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.chip-delta.is-up { color: var(--chart-income); }
+.chip-delta.is-down { color: var(--chart-expense); }
 
 .legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; color: var(--text-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }

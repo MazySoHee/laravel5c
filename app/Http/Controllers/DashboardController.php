@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\CryptoHolding;
+use App\Models\PriceAlert;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\TransactionTemplate;
@@ -58,10 +59,13 @@ class DashboardController extends Controller
         $favorites = TransactionTemplate::with('category')->orderBy('id')->get();
         $insights = Transaction::insights();
         $projection = $totalAccounts ? Transaction::projection() : null;
+        PriceAlert::check(PriceAlert::whereNull('triggered_at')->get());
+        $priceAlerts = PriceAlert::whereNotNull('triggered_at')->latest('triggered_at')->get();
 
         return view('dashboard', compact(
             'accounts',
             'favorites',
+            'priceAlerts',
             'insights',
             'projection',
             'budgetStates',

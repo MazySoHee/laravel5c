@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PriceAlert;
 use App\Models\RecurringTransaction;
 use App\Models\Subscription;
 use Illuminate\Foundation\Inspiring;
@@ -100,3 +101,28 @@ Artisan::command('sakuria:backup', function () {
 })->purpose('Backup database ke storage/app/private/backups');
 
 Schedule::command('sakuria:backup')->dailyAt('02:00');
+
+// Peringatan harga koin: tandai yang tercapai, lalu kirim email ke pemilik yang emailnya terverifikasi
+Artisan::command('sakuria:price-alerts', function () {
+    $hit = PriceAlert::check(PriceAlert::withoutGlobalScopes()->with('user')->whereNull('triggered_at')->get());
+    $sent = 0;
+    foreach ($hit->groupBy('user_id') as $items) {
+        $user = $items->first()->user;
+        if (! $user->hasVerifiedEmail()) {
+            continue;
+        }
+        try {
+            Mail::raw(
+                "Halo {$user->name},\n\nPeringatan harga berikut sudah tercapai:\n\n".$items->map(fn ($a) => '- '.$a->label())->join("\n")
+                ."\n\nLihat harganya:\n".route('crypto.coin', $items->first()->coin),
+                fn ($m) => $m->to($user->email)->subject('Peringatan harga crypto Sakuria')
+            );
+            $sent++;
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+    $this->info("{$hit->count()} peringatan tercapai, {$sent} email dikirim.");
+})->purpose('Periksa peringatan harga koin');
+
+Schedule::command('sakuria:price-alerts')->everyFiveMinutes();
