@@ -616,6 +616,11 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .menu-icon.is-orange { background: var(--orange-soft); color: var(--orange-text); }
 .hero + .panel { position: relative; margin-top: -36px; }
 .hero + .panel + * { margin-top: 14px; }
+.quick-add { padding: 14px 14px 12px; }
+.quick-row { display: flex; gap: 8px; }
+.quick-row .input { flex: 1; min-width: 0; }
+.quick-row .btn { flex-shrink: 0; width: 48px; padding: 0; }
+.quick-add .hint { margin-bottom: 0; }
 
 /* Kartu ringkasan berangka besar */
 .summary { padding: 18px 18px 8px; }

@@ -11,6 +11,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 **Keuangan**
 - **Kartu dompet:** uang tunai, rekening bank, dan e-wallet tampil sebagai kartu bertumpuk. Saldo diperbarui otomatis di setiap transaksi.
 - **Transaksi:** pemasukan dan pengeluaran per kategori, dengan catatan dan **foto struk** opsional (disimpan privat).
+- **Catat cepat:** ketik "kopi 25rb", "bensin 1,5jt", atau "+gaji 5jt" di Beranda. Kategori dan akun ditebak dari transaksi dengan keterangan serupa sehingga langsung tersimpan; bila belum ada riwayatnya, form lengkap terbuka sudah terisi dan cukup pilih kategori sekali.
 - **Riwayat dan filter:** filter per bulan, tipe, akun, dan kategori, plus **pencarian** lewat keterangan.
 - **Transfer antar akun:** saldo kedua akun disesuaikan, dan transfer bisa dibatalkan.
 - **Transaksi berulang:** gaji, kos, dan langganan dicatat otomatis setiap bulan (tanggal 1–28).

@@ -69,6 +69,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/transactions/ekspor', [TransactionController::class, 'export'])->name('transactions.export');
     Route::get('/transactions/impor', [TransactionImportController::class, 'create'])->name('transactions.import');
     Route::post('/transactions/impor', [TransactionImportController::class, 'store'])->name('transactions.import.store')->middleware('throttle:10,1,transactions.import');
+    Route::post('/transactions/kilat', [TransactionController::class, 'quick'])->name('transactions.quick')->middleware('throttle:30,1,transactions.quick');
     Route::resource('transactions', TransactionController::class)->except('show');
     Route::resource('categories', CategoryController::class)->except('show');
     Route::resource('goals', SavingsGoalController::class)->except('show');

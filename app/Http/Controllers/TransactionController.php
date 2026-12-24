@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Category;
-use App\Models\CryptoHolding;
 use App\Models\Transaction;
 use App\Models\UserTransfer;
 use App\Models\WalletAddress;
@@ -21,7 +20,7 @@ class TransactionController extends Controller
     {
         $base = $this->filtered($request);
 
-        $totalIncome  = (clone $base)->where('type', 'income')->sum('amount');
+        $totalIncome = (clone $base)->where('type', 'income')->sum('amount');
         $totalExpense = (clone $base)->where('type', 'expense')->sum('amount');
 
         $transactions = $base
@@ -33,9 +32,9 @@ class TransactionController extends Controller
 
         return view('transactions.index', [
             'transactions' => $transactions,
-            'accounts'     => Account::orderBy('name')->get(),
-            'categories'   => Category::orderBy('name')->get(),
-            'totalIncome'  => $totalIncome,
+            'accounts' => Account::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
+            'totalIncome' => $totalIncome,
             'totalExpense' => $totalExpense,
         ]);
     }
@@ -69,26 +68,26 @@ class TransactionController extends Controller
             $sent = $t->sender_id === $me;
             $other = $sent ? $t->recipient : $t->sender;
             $name = match (true) {
-                $sent && $t->to_address && ! $other?->solana_receive => substr($t->to_address, 0, 4) . '…' . substr($t->to_address, -4),
+                $sent && $t->to_address && ! $other?->solana_receive => substr($t->to_address, 0, 4).'…'.substr($t->to_address, -4),
                 default => UserTransfer::maskName($other?->name),
             };
 
             return [
-                'at'      => $t->created_at,
-                'coin'    => $t->coin,
-                'amount'  => ($sent ? '-' : '') . $t->amount,
-                'title'   => ($sent ? 'Kirim ke ' : 'Terima dari ') . $name,
-                'sub'     => $t->tx_signature ? 'On-chain' . ($t->network !== 'mainnet' ? " ({$t->network})" : '') : 'Catatan',
-                'url'     => $t->explorerUrl(),
+                'at' => $t->created_at,
+                'coin' => $t->coin,
+                'amount' => ($sent ? '-' : '').$t->amount,
+                'title' => ($sent ? 'Kirim ke ' : 'Terima dari ').$name,
+                'sub' => $t->tx_signature ? 'On-chain'.($t->network !== 'mainnet' ? " ({$t->network})" : '') : 'Catatan',
+                'url' => $t->explorerUrl(),
                 'counted' => ! $t->tx_signature || $t->network === 'mainnet', // SOL uji coba tidak bernilai
             ];
         })->concat($movements->map(fn (WalletMovement $m) => [
-            'at'      => $m->occurred_at,
-            'coin'    => $m->coin,
-            'amount'  => (string) $m->amount,
-            'title'   => ($m->amount < 0 ? 'Keluar dari ' : 'Masuk ke ') . ($m->wallet->label ?: 'wallet ' . $m->wallet->shortAddress()),
-            'sub'     => $m->failed ? 'Transaksi gagal, hanya biaya' : 'Wallet',
-            'url'     => 'https://explorer.solana.com/tx/' . $m->signature,
+            'at' => $m->occurred_at,
+            'coin' => $m->coin,
+            'amount' => (string) $m->amount,
+            'title' => ($m->amount < 0 ? 'Keluar dari ' : 'Masuk ke ').($m->wallet->label ?: 'wallet '.$m->wallet->shortAddress()),
+            'sub' => $m->failed ? 'Transaksi gagal, hanya biaya' : 'Wallet',
+            'url' => 'https://explorer.solana.com/tx/'.$m->signature,
             'counted' => true,
         ]))->sortByDesc('at')->values();
 
@@ -104,7 +103,7 @@ class TransactionController extends Controller
     public function create()
     {
         return view('transactions.create', [
-            'accounts'   => Account::orderBy('name')->get(),
+            'accounts' => Account::orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
         ]);
     }
@@ -122,12 +121,54 @@ class TransactionController extends Controller
             ->with('success', 'Transaksi berhasil ditambahkan.');
     }
 
+    /** Tambah kilat dari Beranda: "kopi 25rb" langsung tersimpan bila kategorinya bisa ditebak */
+    public function quick(Request $request)
+    {
+        $request->validate(['quick' => ['required', 'string', 'max:200']], [
+            'quick.required' => 'Tulis transaksinya, misalnya "kopi 25rb".',
+        ]);
+
+        $parsed = Transaction::parseQuick($request->input('quick'));
+        if (! $parsed || $parsed['amount'] < 0.01 || $parsed['amount'] > 9999999999999) {
+            return back()->withInput()->withErrors(['quick' => 'Jumlahnya tidak terbaca. Contoh: "kopi 25rb", "bensin 50.000", atau "+gaji 5jt".']);
+        }
+        if (! Account::exists()) {
+            return redirect()->route('accounts.create')->with('error', 'Tambah kartu dompet dulu sebelum mencatat transaksi.');
+        }
+
+        $similar = $parsed['description'] ? Transaction::similarTo($parsed['type'], $parsed['description']) : null;
+        $category = $similar ? Category::where('type', $parsed['type'])->find($similar->category_id) : null;
+
+        if (! $category) {
+            // Belum ada riwayat serupa: buka form lengkap yang sudah terisi, cukup pilih kategori
+            return redirect()->route('transactions.create', ['type' => $parsed['type']])
+                ->withInput(['type' => $parsed['type'], 'amount' => $parsed['amount'], 'description' => $parsed['description']])
+                ->with('info', 'Pilih kategorinya sekali. Lain kali "'.($parsed['description'] ?? 'transaksi ini').'" langsung tersimpan.');
+        }
+
+        $account = Account::find($similar->account_id) ?? Account::orderBy('id')->first();
+        Transaction::record($parsed + [
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        return back()->with('success', sprintf(
+            'Tercatat: %s %sRp %s · %s · %s.',
+            $parsed['description'],
+            $parsed['type'] === 'income' ? '+' : '-',
+            number_format($parsed['amount'], 0, ',', '.'),
+            $category->name,
+            $account->name,
+        ));
+    }
+
     public function edit(Transaction $transaction)
     {
         return view('transactions.edit', [
             'transaction' => $transaction,
-            'accounts'    => Account::orderBy('name')->get(),
-            'categories'  => Category::orderBy('name')->get(),
+            'accounts' => Account::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
         ]);
     }
 
@@ -210,7 +251,7 @@ class TransactionController extends Controller
                 ], ';');
             }
             fclose($out);
-        }, 'sakuria-transaksi-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'sakuria-transaksi-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** "150000.00" -> "150000", "1500.50" -> "1500,5" (desimal koma ala Indonesia) */
@@ -228,24 +269,24 @@ class TransactionController extends Controller
     {
         $text = (string) $text;
 
-        return preg_match('/^[=+\-@\t\r]/', $text) ? "'" . $text : $text;
+        return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
     }
 
     private function filtered(Request $request)
     {
         $request->validate([
-            'month'       => ['nullable', 'date_format:Y-m'],
-            'type'        => ['nullable', Rule::in(['income', 'expense'])],
-            'account_id'  => ['nullable', 'integer'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'type' => ['nullable', Rule::in(['income', 'expense'])],
+            'account_id' => ['nullable', 'integer'],
             'category_id' => ['nullable', 'integer'],
-            'q'           => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:100'],
         ]);
 
         return Transaction::query()
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
             ->when($request->filled('account_id'), fn ($q) => $q->where('account_id', $request->account_id))
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->category_id))
-            ->when($request->filled('q'), fn ($q) => $q->where('description', 'like', '%' . $request->q . '%'))
+            ->when($request->filled('q'), fn ($q) => $q->where('description', 'like', '%'.$request->q.'%'))
             ->when($request->filled('month'), function ($q) use ($request) {
                 $date = Carbon::createFromFormat('!Y-m', $request->month);
                 $q->whereBetween('transaction_date', [
@@ -265,17 +306,17 @@ class TransactionController extends Controller
 
     private function storeReceipt(Request $request): string
     {
-        return $request->file('receipt')->store('receipts/' . $request->user()->id, 'local');
+        return $request->file('receipt')->store('receipts/'.$request->user()->id, 'local');
     }
 
     private function validated(Request $request): array
     {
         $data = $request->validate(self::rules($request) + [
             'transaction_date' => ['required', 'date'],
-            'receipt'          => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'receipt.mimes' => 'Foto struk harus berupa JPG, PNG, atau WEBP.',
-            'receipt.max'      => 'Ukuran foto struk maksimal 5 MB.',
+            'receipt.max' => 'Ukuran foto struk maksimal 5 MB.',
             // Server menolak file di atas upload_max_filesize sebelum sampai ke aturan 'max'
             'receipt.uploaded' => 'Foto struk gagal diunggah, kemungkinan ukurannya terlalu besar. Coba foto dengan resolusi lebih kecil.',
         ]);
@@ -293,7 +334,7 @@ class TransactionController extends Controller
                 'integer',
                 Rule::exists('accounts', 'id')->where('user_id', $request->user()->id),
             ],
-            'type'       => ['required', Rule::in(['income', 'expense'])],
+            'type' => ['required', Rule::in(['income', 'expense'])],
             // Kategori harus ada DAN tipenya cocok dengan tipe transaksi
             'category_id' => [
                 'required',
@@ -302,8 +343,8 @@ class TransactionController extends Controller
                     ->where('user_id', $request->user()->id)
                     ->where('type', $request->input('type')),
             ],
-            'amount'           => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
-            'description'      => ['nullable', 'string', 'max:500'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
+            'description' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

@@ -43,6 +43,19 @@
     </nav>
 </section>
 
+<form action="{{ route('transactions.quick') }}" method="POST" class="panel quick-add">
+    @csrf
+    <label class="label" for="quick">Catat cepat</label>
+    <div class="quick-row">
+        <input class="input @error('quick') is-invalid @enderror" type="text" name="quick" id="quick" maxlength="200"
+               value="{{ old('quick') }}" placeholder="kopi 25rb · +gaji 5jt" autocomplete="off" enterkeyhint="send"
+               aria-describedby="quick-hint @error('quick') quick-error @enderror" @error('quick') aria-invalid="true" @enderror>
+        <button type="submit" class="btn" aria-label="Simpan catatan cepat"><x-icon name="check" size="20" /></button>
+    </div>
+    @error('quick') <div class="error-text" id="quick-error">{{ $message }}</div> @enderror
+    <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
+</form>
+
 <nav class="panel menu-grid" aria-label="Menu">
     @foreach ([
         [route('accounts.index'), 'wallet', 'Akun', 'blue'],
