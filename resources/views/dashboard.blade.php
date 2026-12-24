@@ -14,7 +14,7 @@
         <div class="home-hello">Halo, {{ auth()->user()->name }}</div>
         <div class="head-actions">
             <a href="{{ route('search') }}" class="hero-btn" aria-label="Cari"><x-icon name="search" size="20" /></a>
-            <button type="button" class="hero-btn" id="money-toggle" aria-label="Sembunyikan saldo" aria-pressed="false">
+            <button type="button" class="hero-btn" data-money-toggle aria-label="Sembunyikan saldo" aria-pressed="false">
                 <x-icon name="eye" size="20" data-eye="show" />
                 <x-icon name="eye-off" size="20" data-eye="hide" hidden />
             </button>
@@ -283,31 +283,4 @@
     @endif
 </section>
 
-{{-- Sembunyikan / tampilkan nominal, diingat di browser --}}
-<script>
-    (function () {
-        var btn = document.getElementById('money-toggle');
-        var root = document.querySelector('.app-main');
-        function apply(hidden) {
-            // Nominal asli disimpan di data-real, diganti bintang saat disembunyikan
-            root.querySelectorAll('.money').forEach(function (el) {
-                if (el.dataset.real === undefined) el.dataset.real = el.textContent;
-                el.textContent = hidden ? 'Rp ******' : el.dataset.real;
-            });
-            // SVG tidak punya properti .hidden, jadi pakai atribut
-            btn.querySelector('[data-eye="show"]').toggleAttribute('hidden', hidden);
-            btn.querySelector('[data-eye="hide"]').toggleAttribute('hidden', !hidden);
-            btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-            btn.setAttribute('aria-label', hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo');
-        }
-        var hidden = false;
-        try { hidden = localStorage.getItem('uangku-hide-money') === '1'; } catch (e) {}
-        apply(hidden);
-        btn.addEventListener('click', function () {
-            hidden = !hidden;
-            apply(hidden);
-            try { localStorage.setItem('uangku-hide-money', hidden ? '1' : '0'); } catch (e) {}
-        });
-    })();
-</script>
 @endsection

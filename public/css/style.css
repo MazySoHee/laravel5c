@@ -161,6 +161,7 @@ body:has(.app-main > .hero:first-child) .app-bar { border-radius: 0; box-shadow:
 body:has(.app-main > .hero:first-child) .hero { background: linear-gradient(180deg, var(--hero-1), var(--hero-2)); }
 .app-bar:not(:has(.icon-btn)) { padding-left: 16px; }
 .app-bar-title { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.app-bar-end { margin-left: auto; }
 
 /* Navigasi bawah */
 .tabbar {

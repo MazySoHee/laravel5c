@@ -112,8 +112,11 @@
         var css = getComputedStyle(document.documentElement);
         var v = function (name) { return css.getPropertyValue(name).trim(); };
         var trend = @json($trend);
-        var rp = function (n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); };
+        // Saat nominal disembunyikan (tombol mata), sumbu dan tooltip ikut disamarkan
+        var hidden = function () { return document.documentElement.dataset.moneyHidden === '1'; };
+        var rp = function (n) { return hidden() ? 'Rp ******' : 'Rp ' + Math.round(n).toLocaleString('id-ID'); };
         var short = function (n) {
+            if (hidden()) return '•••';
             if (n >= 1e9) return (n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
             if (n >= 1e6) return (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
             if (n >= 1e3) return (n / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb';
@@ -121,7 +124,7 @@
         };
         var bar = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', barPercentage: 0.9, categoryPercentage: 0.7 };
 
-        new Chart(document.getElementById('trend-chart'), {
+        var chart = new Chart(document.getElementById('trend-chart'), {
             type: 'bar',
             data: {
                 labels: trend.map(function (t) { return t.label; }),
@@ -146,6 +149,7 @@
                 }
             }
         });
+        document.addEventListener('money-visibility', function () { chart.update(); });
     })();
 </script>
 @endsection

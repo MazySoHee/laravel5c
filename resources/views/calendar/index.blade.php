@@ -40,8 +40,8 @@
                class="cal-day {{ $d->isToday() ? 'is-today' : '' }} {{ $d->isSameDay($selected) ? 'is-selected' : '' }}"
                aria-label="{{ $label }}" @if ($d->isSameDay($selected)) aria-current="date" @endif>
                 <span class="cal-num">{{ $d->day }}</span>
-                @isset($info['expense']) <span class="cal-amt is-expense">-{{ $short($info['expense']) }}</span> @endisset
-                @isset($info['income']) <span class="cal-amt is-income">+{{ $short($info['income']) }}</span> @endisset
+                @isset($info['expense']) <span class="cal-amt is-expense" data-mask="•••">-{{ $short($info['expense']) }}</span> @endisset
+                @isset($info['income']) <span class="cal-amt is-income" data-mask="•••">+{{ $short($info['income']) }}</span> @endisset
                 @isset($info['scheduled']) <span class="cal-dot" aria-hidden="true"></span> @endisset
             </a>
         @endfor
