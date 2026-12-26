@@ -39,6 +39,12 @@
             <div class="alert alert-success" role="status">
                 <x-icon name="check-circle" size="20" />
                 <span>{{ session('success') }}</span>
+                @if (session('undo'))
+                    <form action="{{ session('undo') }}" method="POST" class="alert-action">
+                        @csrf
+                        <button type="submit" class="btn-link">Urungkan</button>
+                    </form>
+                @endif
             </div>
         @endif
 

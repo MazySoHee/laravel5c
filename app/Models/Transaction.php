@@ -5,12 +5,18 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUser;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class Transaction extends Model
 {
-    use BelongsToUser;
+    use BelongsToUser, Prunable, SoftDeletes;
+
+    /** Lama transaksi terhapus bisa diurungkan; sesudahnya dihapus permanen oleh `model:prune` */
+    public const UNDO_MINUTES = 10;
 
     /** Patokan umum dana darurat: minimal 3 bulan, ideal 6 bulan pengeluaran */
     public const EMERGENCY_MIN = 3;
@@ -32,6 +38,21 @@ class Transaction extends Model
         'amount' => 'decimal:2',
         'transaction_date' => 'date',
     ];
+
+    protected static function booted(): void
+    {
+        // Foto struk ikut dihapus saat transaksi dihapus permanen
+        static::forceDeleted(function (self $transaction) {
+            if ($transaction->receipt_path) {
+                Storage::disk('local')->delete($transaction->receipt_path);
+            }
+        });
+    }
+
+    public function prunable()
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subMinutes(self::UNDO_MINUTES));
+    }
 
     /** Simpan transaksi baru dan perbarui saldo akunnya dalam satu transaksi database */
     public static function record(array $data): self

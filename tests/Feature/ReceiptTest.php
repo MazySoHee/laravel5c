@@ -16,6 +16,7 @@ class ReceiptTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Account $bank;
 
     protected function setUp(): void
@@ -74,7 +75,11 @@ class ReceiptTest extends TestCase
         // Hapus transaksi: fotonya ikut terhapus
         $this->put(route('transactions.update', $tx), $this->form(['receipt' => $this->img('lagi.jpg')]));
         $third = $tx->fresh()->receipt_path;
+        // Hapus = masih bisa diurungkan, jadi foto baru hilang setelah dihapus permanen
         $this->delete(route('transactions.destroy', $tx));
+        Storage::disk('local')->assertExists($third);
+        $this->travel(Transaction::UNDO_MINUTES + 1)->minutes();
+        $this->artisan('model:prune', ['--model' => [Transaction::class]]);
         Storage::disk('local')->assertMissing($third);
     }
 

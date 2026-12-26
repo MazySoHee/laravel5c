@@ -12,6 +12,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Kartu dompet:** uang tunai, rekening bank, dan e-wallet tampil sebagai kartu bertumpuk. Saldo diperbarui otomatis di setiap transaksi.
 - **Transaksi:** pemasukan dan pengeluaran per kategori, dengan catatan dan **foto struk** opsional (disimpan privat).
 - **Catat cepat:** ketik "kopi 25rb", "bensin 1,5jt", atau "+gaji 5jt" di Beranda. Kategori dan akun ditebak dari transaksi dengan keterangan serupa sehingga langsung tersimpan; bila belum ada riwayatnya, form lengkap terbuka sudah terisi dan cukup pilih kategori sekali.
+- **Urungkan hapus:** setelah menghapus transaksi muncul tombol "Urungkan" yang mengembalikan transaksi, saldo, dan foto struknya. Transaksi terhapus disimpan 10 menit, lalu dihapus permanen oleh `model:prune` (dijadwalkan tiap 10 menit).
 - **Kategori otomatis di form transaksi:** saat mengetik catatan di form Tambah Transaksi, kategori dan akun langsung terpilih dari transaksi serupa (selama belum dipilih sendiri), lengkap dengan keterangan bahwa pilihan itu tebakan.
 - **Transaksi favorit:** centang "Simpan sebagai favorit" saat menambah transaksi (misalnya parkir atau bensin), lalu catat ulang dengan sekali ketuk dari Beranda. Maksimal 8 favorit, diatur di menu Saya → Transaksi Favorit.
 - **Riwayat dan filter:** filter per bulan, tipe, akun, dan kategori, plus **pencarian** lewat keterangan.

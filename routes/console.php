@@ -3,6 +3,7 @@
 use App\Models\PriceAlert;
 use App\Models\RecurringTransaction;
 use App\Models\Subscription;
+use App\Models\Transaction;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -126,3 +127,6 @@ Artisan::command('sakuria:price-alerts', function () {
 })->purpose('Periksa peringatan harga koin');
 
 Schedule::command('sakuria:price-alerts')->everyFiveMinutes();
+
+// Hapus permanen transaksi yang sudah lewat batas waktu urungkan (beserta foto struknya)
+Schedule::command('model:prune', ['--model' => [Transaction::class]])->everyTenMinutes();

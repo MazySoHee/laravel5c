@@ -87,6 +87,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{favorite}/pakai', [TransactionTemplateController::class, 'use'])->name('favorites.use')->middleware('throttle:30,1,favorites.use');
     Route::delete('/favorit/{favorite}', [TransactionTemplateController::class, 'destroy'])->name('favorites.destroy');
+    Route::post('/transactions/{id}/urungkan', [TransactionController::class, 'restore'])->name('transactions.restore')->whereNumber('id')->middleware('throttle:30,1,transactions.restore');
     Route::get('/transactions/tebak', [TransactionController::class, 'guess'])->name('transactions.guess')->middleware('throttle:60,1,transactions.guess');
     Route::post('/transactions/kilat', [TransactionController::class, 'quick'])->name('transactions.quick')->middleware('throttle:30,1,transactions.quick');
     Route::resource('transactions', TransactionController::class)->except('show');
