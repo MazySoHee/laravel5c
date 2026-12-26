@@ -63,6 +63,15 @@
         @error('day_of_month') <div class="error-text">{{ $message }}</div> @enderror
     </div>
 
+    <div class="field">
+        <label class="label" for="installments">Berapa kali? <span class="label-opt">(isi untuk cicilan, kosongkan bila tanpa batas)</span></label>
+        <input class="input @error('installments') is-invalid @enderror" type="number" name="installments" id="installments"
+               min="1" max="360" inputmode="numeric" placeholder="mis. 12" value="{{ old('installments') }}"
+               aria-describedby="installments-hint" @error('installments') aria-invalid="true" @enderror>
+        <p class="hint" id="installments-hint">Setelah pembayaran terakhir, jadwal berhenti sendiri.</p>
+        @error('installments') <div class="error-text">{{ $message }}</div> @enderror
+    </div>
+
     <button type="submit" class="btn btn-block">Simpan</button>
 </form>
 @endsection

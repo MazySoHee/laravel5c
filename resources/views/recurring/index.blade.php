@@ -20,6 +20,13 @@
                     <span class="list-body">
                         <span class="list-title">{{ $item->description ?: $item->category->name }}</span>
                         <span class="list-sub">Tiap tgl {{ $item->day_of_month }} · {{ $item->account->name }} · berikutnya {{ $item->next_run_on->translatedFormat('j M Y') }}</span>
+                        @if ($item->installments)
+                            @php $paid = $item->installments - $item->remaining; @endphp
+                            <span class="list-sub">Cicilan {{ $paid }} dari {{ $item->installments }} lunas · sisa Rp {{ number_format($item->amount * $item->remaining, 0, ',', '.') }} · selesai {{ $item->lastRunOn()->translatedFormat('M Y') }}</span>
+                            <span class="meter" role="meter" aria-valuemin="0" aria-valuemax="{{ $item->installments }}" aria-valuenow="{{ $paid }}" aria-label="Cicilan terbayar {{ $paid }} dari {{ $item->installments }}">
+                                <span class="meter-fill" style="width: {{ round($paid / $item->installments * 100) }}%"></span>
+                            </span>
+                        @endif
                     </span>
                     <span class="amount {{ $item->type === 'income' ? 'is-income' : 'is-expense' }}">
                         {{ $item->type === 'income' ? '+' : '-' }}Rp {{ number_format($item->amount, 0, ',', '.') }}
