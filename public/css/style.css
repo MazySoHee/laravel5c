@@ -938,4 +938,19 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 }
 .btn-link:hover { background: rgba(0, 0, 0, .06); }
 .plan-card { padding: 14px 16px; margin-bottom: 12px; } .plan-card .summary-rows { margin: 10px 0; }
+/* Cetak laporan: hanya isi halaman, tanpa menu dan tombol */
+.print-only { display: none; }
+@media print {
+    @page { margin: 14mm; }
+    body { background: #fff !important; }
+    .app-bar, .tabbar, .fab, .no-print, .month-nav, .recap-link, .alert, [data-money-toggle] { display: none !important; }
+    .print-only { display: block; }
+    .print-head { margin-bottom: 12px; border-bottom: 1px solid #ccc; padding-bottom: 8px; }
+    .print-head span { display: block; color: #555; font-size: 12px; }
+    .phone, .app-main { max-width: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+    .panel, .chip { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; animation: none !important; }
+    .chart-table { display: block; }
+    .chart-table > *:not(summary) { display: block !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 .plan-card form { margin-top: 12px; }
