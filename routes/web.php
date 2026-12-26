@@ -85,6 +85,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/cari', [SearchController::class, 'index'])->name('search');
     Route::get('/kekayaan', [NetWorthController::class, 'index'])->name('networth.index');
     Route::get('/kalender', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('/kalender/jadwal.ics', [CalendarController::class, 'export'])->name('calendar.export')->middleware('throttle:10,1,calendar.export');
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{favorite}/pakai', [TransactionTemplateController::class, 'use'])->name('favorites.use')->middleware('throttle:30,1,favorites.use');
     Route::delete('/favorit/{favorite}', [TransactionTemplateController::class, 'destroy'])->name('favorites.destroy');
