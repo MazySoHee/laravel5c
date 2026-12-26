@@ -297,6 +297,23 @@ class Transaction extends Model
         ];
     }
 
+    /**
+     * Runtutan mencatat: jumlah hari berturut-turut ada transaksi yang dicatat (menurut waktu dicatat, bukan tanggal transaksi).
+     * Bila hari ini belum mencatat, runtutan sampai kemarin masih dihitung tapi `today` = false.
+     */
+    public static function streak(): array
+    {
+        $days = static::where('created_at', '>=', today()->subDays(400))->pluck('created_at')
+            ->map(fn ($d) => $d->toDateString())->unique()->flip();
+        $today = $days->has(today()->toDateString());
+        $count = 0;
+        for ($d = $today ? today() : today()->subDay(); $days->has($d->toDateString()); $d = $d->copy()->subDay()) {
+            $count++;
+        }
+
+        return ['days' => $count, 'today' => $today];
+    }
+
     /** Tagar di keterangan, mis. "Hotel #LiburanBali" → ['liburanbali' => 'LiburanBali'] */
     public static function tagsIn(?string $text): array
     {

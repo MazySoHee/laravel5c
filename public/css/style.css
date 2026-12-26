@@ -953,4 +953,9 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
     .chart-table > *:not(summary) { display: block !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Runtutan mencatat di Beranda */
+.streak { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: 14px;
+    background: var(--warn-soft, #FEF3C7); color: var(--text); font-size: 15px; }
+.streak-icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: #F59E0B; color: #fff; }
+.streak.is-done .streak-icon { background: #EA580C; }
 .plan-card form { margin-top: 12px; }
