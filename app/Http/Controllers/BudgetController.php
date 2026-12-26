@@ -24,11 +24,30 @@ class BudgetController extends Controller
             ->values();
 
         return view('budgets.index', [
-            'budgets'    => $budgets,
+            'budgets' => $budgets,
             'unbudgeted' => $unbudgeted,
-            'spent'      => $spent,
+            'spent' => $spent,
             'totalLimit' => $budgets->sum('limit'),
             'totalSpent' => $budgets->sum('spent'),
+            'plan' => Category::plan503020(),
         ]);
+    }
+
+    /** Terapkan saran 50/30/20 sebagai anggaran bulanan kategori */
+    public function apply()
+    {
+        $plan = Category::plan503020();
+        if (! $plan) {
+            return back()->with('error', 'Belum ada pemasukan 3 bulan terakhir untuk dihitung.');
+        }
+        $count = 0;
+        foreach (['needs', 'wants'] as $group) {
+            foreach ($plan[$group]['categories'] as $row) {
+                $row['category']->update(['monthly_budget' => max($row['budget'], 1000)]);
+                $count++;
+            }
+        }
+
+        return redirect()->route('budgets.index')->with('success', "Anggaran 50/30/20 diterapkan ke {$count} kategori.");
     }
 }

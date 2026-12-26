@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Category extends Model
 {
@@ -34,6 +35,48 @@ class Category extends Model
         'arrow-left-right' => 'Transfer',
     ];
 
+    /** Ikon kategori yang dianggap kebutuhan pokok untuk aturan 50/30/20; ikon lain dianggap keinginan */
+    public const NEEDS_ICONS = ['utensils', 'car', 'home', 'lightbulb', 'smartphone', 'graduation-cap', 'pill', 'shopping-cart'];
+
+    /**
+     * Saran anggaran 50/30/20 dari rata-rata 3 bulan penuh terakhir: 50% pemasukan untuk kebutuhan,
+     * 30% keinginan, 20% tabungan. Jatah tiap kelompok dibagi ke kategorinya sebanding dengan pengeluaran rata-ratanya.
+     * Null bila belum ada pemasukan.
+     */
+    public static function plan503020(?Carbon $today = null): ?array
+    {
+        $today ??= now();
+        $start = $today->copy()->startOfMonth()->subMonths(3)->toDateString();
+        $end = $today->copy()->startOfMonth()->subDay()->toDateString().' 23:59:59';
+        $system = static::whereIn('name', ['Penyesuaian Saldo', 'Transfer Pengguna'])->pluck('id');
+        $rows = Transaction::whereBetween('transaction_date', [$start, $end])->whereNotIn('category_id', $system)->get(['type', 'category_id', 'amount', 'transaction_date']);
+        $months = max($rows->map(fn ($t) => $t->transaction_date->format('Y-m'))->unique()->count(), 1);
+        $income = (float) $rows->where('type', 'income')->sum('amount') / $months;
+        if ($income <= 0) {
+            return null;
+        }
+
+        $spent = $rows->where('type', 'expense')->groupBy('category_id')->map(fn ($g) => (float) $g->sum('amount') / $months);
+        $groups = ['needs' => 0.5, 'wants' => 0.3];
+        $plan = ['income' => $income, 'savings' => $income * 0.2, 'months' => $months];
+        foreach ($groups as $group => $share) {
+            $cats = static::where('type', 'expense')->whereNotIn('id', $system)->get()
+                ->filter(fn ($c) => in_array($c->icon, self::NEEDS_ICONS, true) === ($group === 'needs'));
+            $total = $cats->sum(fn ($c) => $spent[$c->id] ?? 0);
+            $plan[$group] = [
+                'limit' => $income * $share,
+                'spent' => $total,
+                // Dibulatkan ke ribuan; kategori tanpa riwayat tidak diberi anggaran
+                'categories' => $cats->filter(fn ($c) => ($spent[$c->id] ?? 0) > 0)->map(fn ($c) => [
+                    'category' => $c,
+                    'budget' => round($income * $share * $spent[$c->id] / $total, -3),
+                ])->values(),
+            ];
+        }
+
+        return $plan;
+    }
+
     /**
      * Status anggaran untuk total pengeluaran tertentu.
      * Mengembalikan null jika kategori tidak punya anggaran.
@@ -50,8 +93,8 @@ class Category extends Model
         return [
             'spent' => $spent,
             'limit' => $limit,
-            'left'  => $limit - $spent,
-            'pct'   => (int) round($pct),
+            'left' => $limit - $spent,
+            'pct' => (int) round($pct),
             'state' => $pct > 100 ? 'over' : ($pct >= self::BUDGET_WARN_PCT ? 'warn' : 'ok'),
         ];
     }

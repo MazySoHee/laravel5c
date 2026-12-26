@@ -57,6 +57,27 @@
     </ul>
 @endif
 
+@if ($plan)
+    <div class="section-head"><h2 class="section-title">Saran 50/30/20</h2></div>
+    <section class="panel plan-card" aria-label="Saran anggaran 50/30/20">
+        <p class="page-sub">Dari rata-rata pemasukan {{ $plan['months'] }} bulan terakhir <strong>{{ $rp($plan['income']) }}</strong> per bulan:</p>
+        <ul class="summary-rows">
+            <li><span>50% Kebutuhan <small class="label-opt">(makan, transport, tagihan)</small></span><span class="amount">{{ $rp($plan['needs']['limit']) }}</span></li>
+            <li><span>30% Keinginan <small class="label-opt">(hiburan, belanja lain)</small></span><span class="amount">{{ $rp($plan['wants']['limit']) }}</span></li>
+            <li><span>20% Tabungan</span><span class="amount is-income">{{ $rp($plan['savings']) }}</span></li>
+        </ul>
+        @php $over = $plan['needs']['spent'] > $plan['needs']['limit']; @endphp
+        <p class="hint">Rata-rata kebutuhanmu {{ $rp($plan['needs']['spent']) }}{{ $over ? ', lebih dari jatah 50%.' : ', masih dalam jatah 50%.' }}</p>
+        @if ($plan['needs']['categories']->isNotEmpty() || $plan['wants']['categories']->isNotEmpty())
+            <form action="{{ route('budgets.apply') }}" method="POST"
+                  onsubmit="return confirm('Ganti anggaran kategori dengan saran 50/30/20?')">
+                @csrf
+                <button type="submit" class="btn btn-block btn-ghost">Terapkan ke kategori</button>
+            </form>
+        @endif
+    </section>
+@endif
+
 @if ($unbudgeted->isNotEmpty())
     <div class="section-head">
         <h2 class="section-title">Belum ada anggaran</h2>

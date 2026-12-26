@@ -937,3 +937,5 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
     background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
 }
 .btn-link:hover { background: rgba(0, 0, 0, .06); }
+.plan-card { padding: 14px 16px; margin-bottom: 12px; } .plan-card .summary-rows { margin: 10px 0; }
+.plan-card form { margin-top: 12px; }

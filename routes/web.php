@@ -125,6 +125,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::delete('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::post('/anggaran/50-30-20', [BudgetController::class, 'apply'])->name('budgets.apply')->middleware('throttle:10,1,budgets.apply');
     Route::get('/acara', [EventController::class, 'index'])->name('events.index');
     Route::get('/acara/{tag}', [EventController::class, 'show'])->name('events.show')->where('tag', '[\pL\pN_]{2,40}');
     Route::get('/rekap/{year?}', [YearRecapController::class, 'show'])->name('recap.show')->whereNumber('year');
