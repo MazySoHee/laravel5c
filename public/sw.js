@@ -1,6 +1,6 @@
 // Service worker Sakuria: hanya menyediakan halaman offline.
 // Halaman berisi data keuangan sengaja TIDAK di-cache, agar data tidak tertinggal di perangkat.
-const CACHE = 'sakuria-offline-v1'; // naikkan versinya bila offline.html atau style.css berubah
+const CACHE = 'sakuria-offline-v2'; // naikkan versinya bila offline.html atau style.css berubah
 const ASSETS = ['/offline.html', '/css/style.css', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {

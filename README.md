@@ -69,7 +69,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
 - **Sembunyikan saldo:** tombol mata di Beranda dan di bar atas setiap halaman mengganti semua nominal Rupiah dengan `Rp ******`, termasuk Riwayat, Akun, Laporan (beserta grafiknya), Kalender, Kekayaan Bersih, dan hasil pencarian. Pilihan diingat browser.
 - Menu **Saya** dikelompokkan (Keamanan, Keuangan, Data & Tampilan). Form email, PIN, dan wallet terlipat sampai dibuka, dan otomatis terbuka bila ada error.
-- PWA: `manifest.webmanifest` beserta ikon 180/192/512, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
+- PWA: `manifest.webmanifest` beserta logo koin emas bermotif mega mendung dalam ukuran 180/192/512 dan versi *maskable* untuk Android, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
 ## Teknologi

@@ -4,13 +4,20 @@
       <stop offset="0" stop-color="#2563EB"/>
       <stop offset="1" stop-color="#1E3A8A"/>
     </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDE68A"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
     <path id="c" d="M-50 0a10 10 0 0 1 8-16a12 12 0 0 1 18-10a14 14 0 0 1 24-4a14 14 0 0 1 24 4a12 12 0 0 1 18 10a10 10 0 0 1 8 16a5 5 0 0 1-10 0h-80a5 5 0 0 1-10 0z"/>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- Awan mega mendung berlapis: logo Sakuria -->
-  <g transform="translate(256 298)">
-    <use href="#c" transform="scale(3.3)" fill="#fff"/>
-    <use href="#c" transform="scale(2.2)" fill="none" stroke="#1E40AF" stroke-width="5"/>
-    <use href="#c" transform="scale(1.1)" fill="none" stroke="#1E40AF" stroke-width="9"/>
+  <!-- Logo Sakuria: koin emas bermotif awan mega mendung (batik Cirebon) -->
+  <circle cx="256" cy="262" r="176" fill="#0F2A6B" opacity=".35"/>
+  <circle cx="256" cy="250" r="176" fill="url(#gold)"/>
+  <circle cx="256" cy="250" r="150" fill="none" stroke="#B45309" stroke-width="8" opacity=".45"/>
+  <g transform="translate(256 300)" stroke-linejoin="round">
+    <use href="#c" transform="scale(2.6)" fill="#1E3A8A"/>
+    <use href="#c" transform="scale(1.85)" fill="none" stroke="#FCD34D" stroke-width="5.5"/>
+    <use href="#c" transform="scale(1.1)" fill="none" stroke="#FCD34D" stroke-width="9"/>
   </g>
 </svg>
