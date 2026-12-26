@@ -9,6 +9,7 @@ use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\NetWorthController;
 use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PaymentRequestController;
@@ -124,6 +125,8 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::delete('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::get('/acara', [EventController::class, 'index'])->name('events.index');
+    Route::get('/acara/{tag}', [EventController::class, 'show'])->name('events.show')->where('tag', '[\pL\pN_]{2,40}');
     Route::get('/rekap/{year?}', [YearRecapController::class, 'show'])->name('recap.show')->whereNumber('year');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');

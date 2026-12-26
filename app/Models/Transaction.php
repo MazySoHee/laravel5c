@@ -297,6 +297,34 @@ class Transaction extends Model
         ];
     }
 
+    /** Tagar di keterangan, mis. "Hotel #LiburanBali" → ['liburanbali' => 'LiburanBali'] */
+    public static function tagsIn(?string $text): array
+    {
+        preg_match_all('/#([\pL\pN_]{2,40})/u', (string) $text, $m);
+
+        return collect($m[1])->mapWithKeys(fn ($t) => [mb_strtolower($t) => $t])->all();
+    }
+
+    /**
+     * Ringkasan per tagar (acara): total masuk/keluar, jumlah transaksi, dan rentang tanggal, terbaru dulu.
+     * Dicocokkan di PHP agar huruf besar/kecil & emoji konsisten di MySQL maupun SQLite.
+     */
+    public static function events()
+    {
+        $events = [];
+        foreach (static::where('description', 'like', '%#%')->orderBy('transaction_date')->get() as $t) {
+            foreach (static::tagsIn($t->description) as $key => $label) {
+                $e = $events[$key] ?? ['tag' => $key, 'label' => $label, 'income' => 0.0, 'expense' => 0.0, 'count' => 0, 'first' => $t->transaction_date];
+                $e[$t->type] += (float) $t->amount;
+                $e['count']++;
+                $e['last'] = $t->transaction_date;
+                $events[$key] = $e;
+            }
+        }
+
+        return collect($events)->sortByDesc(fn ($e) => $e['last']->timestamp)->values();
+    }
+
     public static function expenseByCategory(string $start, string $end)
     {
         return static::where('type', 'expense')

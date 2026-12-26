@@ -41,7 +41,7 @@
 
 <label for="description" class="sr-only">Catatan (opsional)</label>
 <input class="input note-input" type="text" name="description" id="description" maxlength="500"
-       placeholder="Catatan, misal: makan siang" value="{{ old('description', $transaction?->description) }}"
+       placeholder="Catatan, misal: makan siang #LiburanBali" value="{{ old('description', $transaction?->description) }}"
        @unless ($transaction) aria-describedby="guess-hint" @endunless>
 @unless ($transaction)
     <p class="hint" id="guess-hint" aria-live="polite" hidden>Kategori dan akun dipilih dari transaksi serupa. Ubah bila perlu.</p>
