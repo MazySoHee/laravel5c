@@ -62,7 +62,10 @@ class DashboardController extends Controller
         PriceAlert::check(PriceAlert::whereNull('triggered_at')->get());
         $priceAlerts = PriceAlert::whereNotNull('triggered_at')->latest('triggered_at')->get();
 
+        $streak = $totalTransactions ? Transaction::streak() : null;
+
         return view('dashboard', compact(
+            'streak',
             'accounts',
             'favorites',
             'priceAlerts',

@@ -911,3 +911,51 @@ svg[hidden] { display: none; } /* [hidden] bawaan browser hanya berlaku untuk el
 .receipt-field { margin-top: 16px; }
 .receipt-thumb { display: block; margin-bottom: 8px; }
 .receipt-thumb img { display: block; max-width: 100%; max-height: 220px; border-radius: 12px; border: 1px solid var(--border); object-fit: contain; }
+
+/* Rekap tahunan */
+.recap-hero {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; padding: 22px 20px;
+    border-radius: var(--radius); color: #fff; background: linear-gradient(160deg, var(--hero-1), var(--hero-2));
+}
+.recap-kicker { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.recap-big { font-size: clamp(28px, 8vw, 36px); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.recap-line { margin-top: 6px; font-size: 15px; line-height: 1.5; }
+.recap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.recap-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; min-width: 0; }
+.recap-stat .amount { font-size: 18px; overflow-wrap: anywhere; }
+.recap-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.recap-months li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.recap-col { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 120px; }
+.recap-bar { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; background: var(--border-strong); }
+.recap-bar.is-top { background: var(--chart-expense); }
+.recap-mlabel { font-size: 11px; color: var(--muted); }
+.recap-link { margin-bottom: 12px; padding: 12px 14px; color: inherit; text-decoration: none; }
+/* Tombol "Urungkan" di dalam pesan sukses */
+.alert-action { margin-left: auto; flex-shrink: 0; }
+.btn-link {
+    min-height: 44px; padding: 0 12px; margin: -12px -8px -12px 0; border: 0; border-radius: 10px;
+    background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.btn-link:hover { background: rgba(0, 0, 0, .06); }
+.plan-card { padding: 14px 16px; margin-bottom: 12px; } .plan-card .summary-rows { margin: 10px 0; }
+/* Cetak laporan: hanya isi halaman, tanpa menu dan tombol */
+.print-only { display: none; }
+@media print {
+    @page { margin: 14mm; }
+    body { background: #fff !important; }
+    .app-bar, .tabbar, .fab, .no-print, .month-nav, .recap-link, .alert, [data-money-toggle] { display: none !important; }
+    .print-only { display: block; }
+    .print-head { margin-bottom: 12px; border-bottom: 1px solid #ccc; padding-bottom: 8px; }
+    .print-head span { display: block; color: #555; font-size: 12px; }
+    .phone, .app-main { max-width: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+    .panel, .chip { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; animation: none !important; }
+    .chart-table { display: block; }
+    .chart-table > *:not(summary) { display: block !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* Runtutan mencatat di Beranda */
+.streak { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: 14px;
+    background: var(--warn-soft, #FEF3C7); color: var(--text); font-size: 15px; }
+.streak-icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: #F59E0B; color: #fff; }
+.streak.is-done .streak-icon { background: #EA580C; }
+.plan-card form { margin-top: 12px; }

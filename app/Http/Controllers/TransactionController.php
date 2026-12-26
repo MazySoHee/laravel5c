@@ -244,15 +244,29 @@ class TransactionController extends Controller
             // Batalkan efek transaksi terhadap saldo
             $account->increment('balance', -Transaction::delta($transaction->type, $transaction->amount));
 
-            $transaction->delete();
+            $transaction->delete(); // soft delete: foto struk tetap ada selama masih bisa diurungkan
         });
 
-        if ($transaction->receipt_path) {
-            Storage::disk('local')->delete($transaction->receipt_path);
+        return redirect()->route('transactions.index')
+            ->with('success', 'Transaksi berhasil dihapus.')
+            ->with('undo', route('transactions.restore', $transaction->id));
+    }
+
+    /** Urungkan hapus: kembalikan transaksi dan efeknya ke saldo, selama belum lewat batas waktu */
+    public function restore(int $id)
+    {
+        $transaction = Transaction::onlyTrashed()->findOrFail($id);
+        if ($transaction->deleted_at->lt(now()->subMinutes(Transaction::UNDO_MINUTES))) {
+            return redirect()->route('transactions.index')->with('error', 'Waktu untuk mengurungkan sudah lewat.');
         }
 
-        return redirect()->route('transactions.index')
-            ->with('success', 'Transaksi berhasil dihapus.');
+        DB::transaction(function () use ($transaction) {
+            $account = Account::lockForUpdate()->findOrFail($transaction->account_id);
+            $account->increment('balance', Transaction::delta($transaction->type, $transaction->amount));
+            $transaction->restore();
+        });
+
+        return redirect()->route('transactions.index')->with('success', 'Transaksi dikembalikan.');
     }
 
     /** Unduh transaksi sesuai filter aktif sebagai CSV (format Excel Indonesia: pemisah titik koma, desimal koma) */

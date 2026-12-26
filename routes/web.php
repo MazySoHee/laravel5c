@@ -9,6 +9,7 @@ use App\Http\Controllers\CryptoHoldingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\NetWorthController;
 use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PaymentRequestController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
 use App\Http\Controllers\WalletLoginController;
+use App\Http\Controllers\YearRecapController;
 use App\Http\Middleware\PinLock;
 use Illuminate\Support\Facades\Route;
 
@@ -83,9 +85,11 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::get('/cari', [SearchController::class, 'index'])->name('search');
     Route::get('/kekayaan', [NetWorthController::class, 'index'])->name('networth.index');
     Route::get('/kalender', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('/kalender/jadwal.ics', [CalendarController::class, 'export'])->name('calendar.export')->middleware('throttle:10,1,calendar.export');
     Route::get('/favorit', [TransactionTemplateController::class, 'index'])->name('favorites.index');
     Route::post('/favorit/{favorite}/pakai', [TransactionTemplateController::class, 'use'])->name('favorites.use')->middleware('throttle:30,1,favorites.use');
     Route::delete('/favorit/{favorite}', [TransactionTemplateController::class, 'destroy'])->name('favorites.destroy');
+    Route::post('/transactions/{id}/urungkan', [TransactionController::class, 'restore'])->name('transactions.restore')->whereNumber('id')->middleware('throttle:30,1,transactions.restore');
     Route::get('/transactions/tebak', [TransactionController::class, 'guess'])->name('transactions.guess')->middleware('throttle:60,1,transactions.guess');
     Route::post('/transactions/kilat', [TransactionController::class, 'quick'])->name('transactions.quick')->middleware('throttle:30,1,transactions.quick');
     Route::resource('transactions', TransactionController::class)->except('show');
@@ -122,6 +126,10 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::delete('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::post('/anggaran/50-30-20', [BudgetController::class, 'apply'])->name('budgets.apply')->middleware('throttle:10,1,budgets.apply');
+    Route::get('/acara', [EventController::class, 'index'])->name('events.index');
+    Route::get('/acara/{tag}', [EventController::class, 'show'])->name('events.show')->where('tag', '[\pL\pN_]{2,40}');
+    Route::get('/rekap/{year?}', [YearRecapController::class, 'show'])->name('recap.show')->whereNumber('year');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');
     Route::view('/panduan', 'guide')->name('guide');

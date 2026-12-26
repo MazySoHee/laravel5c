@@ -32,6 +32,20 @@
        aria-label="Bulan berikutnya"><x-icon name="chevron-right" /></a>
 </nav>
 
+<a href="{{ route('recap.show', $month->year) }}" class="panel list-item recap-link">
+    <span class="cat-icon" aria-hidden="true"><x-icon name="calendar" /></span>
+    <span class="list-body"><span class="list-title">Rekap {{ $month->year }}</span><span class="list-sub">Ringkasan keuanganmu setahun penuh</span></span>
+    <x-icon name="chevron-right" size="18" />
+</a>
+
+<div class="print-only print-head">
+    <strong>Sakuria · Laporan {{ $month->translatedFormat('F Y') }}</strong>
+    <span>{{ auth()->user()->name }} · dicetak {{ now()->translatedFormat('j F Y H:i') }}</span>
+</div>
+<button type="button" class="btn btn-ghost btn-block no-print" style="margin-bottom: 12px" onclick="window.print()">
+    <x-icon name="download" size="18" /> Cetak / simpan PDF
+</button>
+
 <div class="chips">
     <div class="chip">
         <div class="chip-label">Pemasukan</div>

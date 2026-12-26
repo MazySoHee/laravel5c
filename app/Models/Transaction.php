@@ -5,12 +5,18 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUser;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class Transaction extends Model
 {
-    use BelongsToUser;
+    use BelongsToUser, Prunable, SoftDeletes;
+
+    /** Lama transaksi terhapus bisa diurungkan; sesudahnya dihapus permanen oleh `model:prune` */
+    public const UNDO_MINUTES = 10;
 
     /** Patokan umum dana darurat: minimal 3 bulan, ideal 6 bulan pengeluaran */
     public const EMERGENCY_MIN = 3;
@@ -32,6 +38,21 @@ class Transaction extends Model
         'amount' => 'decimal:2',
         'transaction_date' => 'date',
     ];
+
+    protected static function booted(): void
+    {
+        // Foto struk ikut dihapus saat transaksi dihapus permanen
+        static::forceDeleted(function (self $transaction) {
+            if ($transaction->receipt_path) {
+                Storage::disk('local')->delete($transaction->receipt_path);
+            }
+        });
+    }
+
+    public function prunable()
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subMinutes(self::UNDO_MINUTES));
+    }
 
     /** Simpan transaksi baru dan perbarui saldo akunnya dalam satu transaksi database */
     public static function record(array $data): self
@@ -237,6 +258,88 @@ class Transaction extends Model
             'balance' => $balance, 'monthly' => $monthly, 'months' => $months, 'basis' => $perMonth->count(),
             'state' => $months >= self::EMERGENCY_TARGET ? 'safe' : ($months >= self::EMERGENCY_MIN ? 'ok' : 'low'),
         ];
+    }
+
+    /**
+     * Rekap satu tahun: total, bulan paling boros, kategori terbesar, transaksi terbesar, dan hari mencatat.
+     * Penyesuaian saldo tidak dihitung. Null bila tahun itu belum ada transaksi.
+     */
+    public static function yearRecap(int $year): ?array
+    {
+        $adjustment = Category::where('name', 'Penyesuaian Saldo')->pluck('id');
+        $rows = static::with('category')->whereNotIn('category_id', $adjustment)
+            ->whereBetween('transaction_date', ["{$year}-01-01", "{$year}-12-31 23:59:59"])->get();
+        if ($rows->isEmpty()) {
+            return null;
+        }
+
+        $expenses = $rows->where('type', 'expense');
+        $income = (float) $rows->where('type', 'income')->sum('amount');
+        $expense = (float) $expenses->sum('amount');
+        $months = $expenses->groupBy(fn ($t) => $t->transaction_date->month)->map(fn ($m) => (float) $m->sum('amount'));
+        $categories = $expenses->groupBy('category_id')->map(fn ($c) => ['category' => $c->first()->category, 'total' => (float) $c->sum('amount')])
+            ->sortByDesc('total')->values();
+        $prevExpense = (float) static::where('type', 'expense')->whereNotIn('category_id', $adjustment)
+            ->whereBetween('transaction_date', [($year - 1).'-01-01', ($year - 1).'-12-31 23:59:59'])->sum('amount');
+
+        return [
+            'income' => $income,
+            'expense' => $expense,
+            'saved' => $income - $expense,
+            'savedPct' => $income > 0 ? (int) round(($income - $expense) / $income * 100) : null,
+            'prevExpense' => $prevExpense,
+            'months' => collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => $months[$m] ?? 0.0]),
+            'topMonth' => $months->isEmpty() ? null : $months->sortDesc()->keys()->first(),
+            'categories' => $categories->take(5),
+            'biggest' => $expenses->sortByDesc('amount')->first(),
+            'count' => $rows->count(),
+            'days' => $rows->map(fn ($t) => $t->transaction_date->toDateString())->unique()->count(),
+        ];
+    }
+
+    /**
+     * Runtutan mencatat: jumlah hari berturut-turut ada transaksi yang dicatat (menurut waktu dicatat, bukan tanggal transaksi).
+     * Bila hari ini belum mencatat, runtutan sampai kemarin masih dihitung tapi `today` = false.
+     */
+    public static function streak(): array
+    {
+        $days = static::where('created_at', '>=', today()->subDays(400))->pluck('created_at')
+            ->map(fn ($d) => $d->toDateString())->unique()->flip();
+        $today = $days->has(today()->toDateString());
+        $count = 0;
+        for ($d = $today ? today() : today()->subDay(); $days->has($d->toDateString()); $d = $d->copy()->subDay()) {
+            $count++;
+        }
+
+        return ['days' => $count, 'today' => $today];
+    }
+
+    /** Tagar di keterangan, mis. "Hotel #LiburanBali" → ['liburanbali' => 'LiburanBali'] */
+    public static function tagsIn(?string $text): array
+    {
+        preg_match_all('/#([\pL\pN_]{2,40})/u', (string) $text, $m);
+
+        return collect($m[1])->mapWithKeys(fn ($t) => [mb_strtolower($t) => $t])->all();
+    }
+
+    /**
+     * Ringkasan per tagar (acara): total masuk/keluar, jumlah transaksi, dan rentang tanggal, terbaru dulu.
+     * Dicocokkan di PHP agar huruf besar/kecil & emoji konsisten di MySQL maupun SQLite.
+     */
+    public static function events()
+    {
+        $events = [];
+        foreach (static::where('description', 'like', '%#%')->orderBy('transaction_date')->get() as $t) {
+            foreach (static::tagsIn($t->description) as $key => $label) {
+                $e = $events[$key] ?? ['tag' => $key, 'label' => $label, 'income' => 0.0, 'expense' => 0.0, 'count' => 0, 'first' => $t->transaction_date];
+                $e[$t->type] += (float) $t->amount;
+                $e['count']++;
+                $e['last'] = $t->transaction_date;
+                $events[$key] = $e;
+            }
+        }
+
+        return collect($events)->sortByDesc(fn ($e) => $e['last']->timestamp)->values();
     }
 
     public static function expenseByCategory(string $start, string $end)

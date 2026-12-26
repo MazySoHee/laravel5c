@@ -96,4 +96,9 @@
         @endforeach
     </ul>
 @endif
+
+<a href="{{ route('calendar.export') }}" class="btn btn-ghost btn-block" style="margin-top: 16px" download>
+    <x-icon name="download" size="18" /> Simpan jadwal ke kalender HP (.ics)
+</a>
+<p class="hint">Berisi tagihan, cicilan, dan utang 12 bulan ke depan, dengan pengingat sehari sebelumnya. Buka berkasnya di HP untuk menambahkan ke Google Calendar atau Kalender iPhone.</p>
 @endsection

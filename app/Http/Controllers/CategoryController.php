@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\RecurringTransaction;
+use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -51,15 +53,17 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         $used = $category->transactions()->count();
-        if (\App\Models\RecurringTransaction::where('category_id', $category->id)->exists()) {
+        if (RecurringTransaction::where('category_id', $category->id)->exists()) {
             return back()->with('error', "Kategori \"{$category->name}\" masih dipakai transaksi berulang. Hentikan jadwalnya dulu.");
         }
-        if (\App\Models\Subscription::where('category_id', $category->id)->exists()) {
+        if (Subscription::where('category_id', $category->id)->exists()) {
             return back()->with('error', "Kategori \"{$category->name}\" masih dipakai langganan. Ganti kategori langganannya dulu.");
         }
         if ($used > 0) {
             return back()->with('error', "Kategori \"{$category->name}\" masih dipakai {$used} transaksi, jadi tidak bisa dihapus.");
         }
+        // Transaksi yang baru dihapus (masih bisa diurungkan) ikut dihapus permanen agar kategori bisa dihapus
+        $category->transactions()->onlyTrashed()->get()->each->forceDelete();
 
         $category->delete();
 
@@ -82,7 +86,7 @@ class CategoryController extends Controller
             'monthly_budget' => ['nullable', 'numeric', 'min:1', 'max:9999999999999'],
         ], [
             'name.required' => 'Nama kategori wajib diisi.',
-            'name.unique'   => 'Kategori dengan nama ini sudah ada.',
+            'name.unique' => 'Kategori dengan nama ini sudah ada.',
             'type.required' => 'Pilih tipe kategori.',
             'monthly_budget.min' => 'Anggaran minimal Rp 1, atau kosongkan jika tanpa batas.',
         ]);

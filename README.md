@@ -12,6 +12,8 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Kartu dompet:** uang tunai, rekening bank, dan e-wallet tampil sebagai kartu bertumpuk. Saldo diperbarui otomatis di setiap transaksi.
 - **Transaksi:** pemasukan dan pengeluaran per kategori, dengan catatan dan **foto struk** opsional (disimpan privat).
 - **Catat cepat:** ketik "kopi 25rb", "bensin 1,5jt", atau "+gaji 5jt" di Beranda. Kategori dan akun ditebak dari transaksi dengan keterangan serupa sehingga langsung tersimpan; bila belum ada riwayatnya, form lengkap terbuka sudah terisi dan cukup pilih kategori sekali.
+- **Anggaran 50/30/20:** halaman Anggaran menyarankan pembagian rata-rata pemasukan 3 bulan terakhir: 50% kebutuhan, 30% keinginan, 20% tabungan. Tombol "Terapkan ke kategori" membagi jatah itu ke kategori sesuai kebiasaan belanjamu.
+- **Urungkan hapus:** setelah menghapus transaksi muncul tombol "Urungkan" yang mengembalikan transaksi, saldo, dan foto struknya. Transaksi terhapus disimpan 10 menit, lalu dihapus permanen oleh `model:prune` (dijadwalkan tiap 10 menit).
 - **Kategori otomatis di form transaksi:** saat mengetik catatan di form Tambah Transaksi, kategori dan akun langsung terpilih dari transaksi serupa (selama belum dipilih sendiri), lengkap dengan keterangan bahwa pilihan itu tebakan.
 - **Transaksi favorit:** centang "Simpan sebagai favorit" saat menambah transaksi (misalnya parkir atau bensin), lalu catat ulang dengan sekali ketuk dari Beranda. Maksimal 8 favorit, diatur di menu Saya → Transaksi Favorit.
 - **Riwayat dan filter:** filter per bulan, tipe, akun, dan kategori, plus **pencarian** lewat keterangan.
@@ -25,6 +27,12 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - **Dana darurat:** di halaman Kekayaan Bersih, berapa bulan saldo semua akun bisa menutup rata-rata pengeluaran 3 bulan terakhir (penyesuaian saldo tidak dihitung), dengan patokan minimal 3 bulan dan ideal 6 bulan serta kekurangannya dalam Rupiah.
 - **Pencarian global:** tombol cari di Beranda mencari sekaligus di transaksi (keterangan atau kategori), akun, utang-piutang, langganan, dan target tabungan.
 - **Kekayaan bersih:** saldo semua akun + nilai crypto + piutang − utang dalam satu angka (Saya → Kekayaan Bersih), lengkap dengan rincian dan tren 6 bulan yang dihitung mundur dari transaksi dan utang-piutang.
+- **Acara (tagar):** tulis tagar di catatan transaksi, mis. "hotel 500rb #LiburanBali", lalu buka Saya → Acara untuk melihat total satu acara lintas kategori, rinciannya per kategori, dan daftar transaksinya. Tagar tidak membedakan huruf besar/kecil dan ikut bekerja di catat cepat.
+- **Cetak laporan bulanan:** tombol "Cetak / simpan PDF" di halaman Laporan. Tampilan cetak tanpa menu dan tombol, dengan kepala laporan (bulan, nama, waktu cetak); pilih "Simpan sebagai PDF" di dialog cetak untuk berkas PDF.
+- **Runtutan mencatat:** Beranda menampilkan berapa hari berturut-turut kamu mencatat transaksi, dan mengingatkan bila hari ini belum mencatat supaya runtutannya tidak putus.
+- **Ekspor jadwal ke kalender HP:** di halaman Kalender, tombol "Simpan jadwal ke kalender HP (.ics)" mengunduh tagihan langganan, transaksi berulang/cicilan, dan utang jatuh tempo 12 bulan ke depan, lengkap dengan pengingat sehari sebelumnya. Buka berkasnya di HP untuk menambahkannya ke Google Calendar atau Kalender iPhone.
+- **Rekap tahunan:** ringkasan satu tahun (Laporan → Rekap, atau Saya → Rekap Tahunan): jumlah transaksi dan hari mencatat, uang yang berhasil disisihkan, pemasukan/pengeluaran dibanding tahun lalu, grafik bulan paling boros, 5 kategori terbesar, dan pengeluaran terbesar. Di Desember dan Januari muncul pintasannya di Beranda.
+- **Cicilan:** saat membuat transaksi berulang, isi "Berapa kali?" (mis. 12) untuk cicilan. Daftar menampilkan cicilan ke berapa yang sudah lunas, sisa nominal, dan bulan selesai; setelah pembayaran terakhir jadwal berhenti sendiri. Jadwalnya ikut tampil di kalender dan perkiraan saldo.
 - **Kalender keuangan:** satu kalender bulanan berisi total masuk/keluar per hari, tagihan langganan, transaksi berulang, dan utang/piutang yang jatuh tempo. Ketuk tanggal untuk melihat rinciannya; daftar "Akan datang bulan ini" menjumlahkan pengeluaran terjadwal.
 - **Laporan:** grafik ringkasan bulanan, plus **perbandingan dengan bulan lalu**: pemasukan, pengeluaran, dan tiap kategori diberi tanda naik/turun dalam persen, dan kategori dengan kenaikan terbesar ditonjolkan.
 - **Target tabungan:** progres, setoran, dan hitungan setoran per bulan sampai tenggat.
@@ -69,7 +77,7 @@ Sakuria membantu mencatat pemasukan dan pengeluaran, memantau saldo semua dompet
 - Mode terang dan gelap, latar motif batik mega mendung, dan ikon SVG.
 - **Sembunyikan saldo:** tombol mata di Beranda dan di bar atas setiap halaman mengganti semua nominal Rupiah dengan `Rp ******`, termasuk Riwayat, Akun, Laporan (beserta grafiknya), Kalender, Kekayaan Bersih, dan hasil pencarian. Pilihan diingat browser.
 - Menu **Saya** dikelompokkan (Keamanan, Keuangan, Data & Tampilan). Form email, PIN, dan wallet terlipat sampai dibuka, dan otomatis terbuka bila ada error.
-- PWA: `manifest.webmanifest` beserta ikon 180/192/512, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
+- PWA: `manifest.webmanifest` beserta logo koin emas bermotif mega mendung dalam ukuran 180/192/512 dan versi *maskable* untuk Android, dan service worker (`public/sw.js`) yang menampilkan halaman offline. Halaman berisi data keuangan tidak pernah di-cache.
 - Halaman error berbahasa Indonesia (403, 404, 419, 429, 500, 503).
 
 ## Teknologi
