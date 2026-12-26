@@ -56,6 +56,14 @@
     @error('quick') <div class="error-text" id="quick-error">{{ $message }}</div> @enderror
     <p class="hint" id="quick-hint">Kategori dan akun ditebak dari transaksi serupa. Awali dengan + untuk pemasukan.</p>
 </form>
+@if (in_array(now()->month, [12, 1]) && $totalTransactions > 0)
+    @php $recapYear = now()->month === 1 ? now()->year - 1 : now()->year; @endphp
+    <a href="{{ route('recap.show', $recapYear) }}" class="panel list-item recap-link">
+        <span class="cat-icon" aria-hidden="true"><x-icon name="calendar" /></span>
+        <span class="list-body"><span class="list-title">Rekap {{ $recapYear }} sudah siap</span><span class="list-sub">Lihat setahun keuanganmu dalam satu halaman</span></span>
+        <x-icon name="chevron-right" size="18" />
+    </a>
+@endif
 
 @foreach ($priceAlerts as $alert)
     <div class="alert alert-warn price-hit" role="status">

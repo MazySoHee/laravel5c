@@ -31,6 +31,12 @@
     <a href="{{ route('reports.index', ['month' => $month->copy()->addMonth()->format('Y-m')]) }}" class="icon-btn"
        aria-label="Bulan berikutnya"><x-icon name="chevron-right" /></a>
 </nav>
+<a href="{{ route('recap.show', $month->year) }}" class="panel list-item recap-link">
+    <span class="cat-icon" aria-hidden="true"><x-icon name="calendar" /></span>
+    <span class="list-body"><span class="list-title">Rekap {{ $month->year }}</span><span class="list-sub">Ringkasan keuanganmu setahun penuh</span></span>
+    <x-icon name="chevron-right" size="18" />
+</a>
+
 
 <div class="chips">
     <div class="chip">

@@ -345,6 +345,13 @@
         </a>
     </li>
     <li>
+        <a href="{{ route('recap.show') }}" class="list-item">
+            <span class="cat-icon" aria-hidden="true"><x-icon name="calendar" /></span>
+            <span class="list-body"><span class="list-title">Rekap Tahunan</span></span>
+            <x-icon name="chevron-right" size="18" />
+        </a>
+    </li>
+    <li>
         <a href="{{ route('networth.index') }}" class="list-item">
             <span class="cat-icon" aria-hidden="true"><x-icon name="trending-up" /></span>
             <span class="list-body"><span class="list-title">Kekayaan Bersih</span></span>

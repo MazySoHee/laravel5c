@@ -239,6 +239,43 @@ class Transaction extends Model
         ];
     }
 
+    /**
+     * Rekap satu tahun: total, bulan paling boros, kategori terbesar, transaksi terbesar, dan hari mencatat.
+     * Penyesuaian saldo tidak dihitung. Null bila tahun itu belum ada transaksi.
+     */
+    public static function yearRecap(int $year): ?array
+    {
+        $adjustment = Category::where('name', 'Penyesuaian Saldo')->pluck('id');
+        $rows = static::with('category')->whereNotIn('category_id', $adjustment)
+            ->whereBetween('transaction_date', ["{$year}-01-01", "{$year}-12-31 23:59:59"])->get();
+        if ($rows->isEmpty()) {
+            return null;
+        }
+
+        $expenses = $rows->where('type', 'expense');
+        $income = (float) $rows->where('type', 'income')->sum('amount');
+        $expense = (float) $expenses->sum('amount');
+        $months = $expenses->groupBy(fn ($t) => $t->transaction_date->month)->map(fn ($m) => (float) $m->sum('amount'));
+        $categories = $expenses->groupBy('category_id')->map(fn ($c) => ['category' => $c->first()->category, 'total' => (float) $c->sum('amount')])
+            ->sortByDesc('total')->values();
+        $prevExpense = (float) static::where('type', 'expense')->whereNotIn('category_id', $adjustment)
+            ->whereBetween('transaction_date', [($year - 1).'-01-01', ($year - 1).'-12-31 23:59:59'])->sum('amount');
+
+        return [
+            'income' => $income,
+            'expense' => $expense,
+            'saved' => $income - $expense,
+            'savedPct' => $income > 0 ? (int) round(($income - $expense) / $income * 100) : null,
+            'prevExpense' => $prevExpense,
+            'months' => collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => $months[$m] ?? 0.0]),
+            'topMonth' => $months->isEmpty() ? null : $months->sortDesc()->keys()->first(),
+            'categories' => $categories->take(5),
+            'biggest' => $expenses->sortByDesc('amount')->first(),
+            'count' => $rows->count(),
+            'days' => $rows->map(fn ($t) => $t->transaction_date->toDateString())->unique()->count(),
+        ];
+    }
+
     public static function expenseByCategory(string $start, string $end)
     {
         return static::where('type', 'expense')

@@ -28,6 +28,7 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserTransferController;
 use App\Http\Controllers\WalletAddressController;
 use App\Http\Controllers\WalletLoginController;
+use App\Http\Controllers\YearRecapController;
 use App\Http\Middleware\PinLock;
 use Illuminate\Support\Facades\Route;
 
@@ -122,6 +123,7 @@ Route::middleware(['auth', PinLock::class])->group(function () {
     Route::delete('/minta-bayar/{paymentRequest}', [PaymentRequestController::class, 'destroy'])->name('payment-requests.destroy');
     Route::post('/kirim', [UserTransferController::class, 'store'])->name('user-transfers.store')->middleware('throttle:5,1,user-transfers.store');
     Route::get('/anggaran', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::get('/rekap/{year?}', [YearRecapController::class, 'show'])->name('recap.show')->whereNumber('year');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::view('/saya', 'profile')->name('profile');
     Route::view('/panduan', 'guide')->name('guide');
